@@ -58,6 +58,8 @@ One unit. Dependency direction: `api` → `db`, `cli` → `db`; `db` depends onl
 | Security: dynamic scan (DAST) | none found | no scanner in CI or configuration | unknown | not run |
 | Quality: mutation testing | none found | no tool in CI or configuration | unknown | not run |
 
+Full checks: Test (no lint, static analysis, or build command exists).  
+Hooks that run checks: none found.  
 Typical duration: none measured; the full test suite takes seconds.
 
 ## Delivery and operations

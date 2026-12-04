@@ -53,6 +53,8 @@ One planned unit: web server, SQLite storage with full-text search, Google sign-
 | Security: dynamic scan (DAST) | not decided | none found | unknown | not run |
 | Quality: mutation testing | not decided | none found | unknown | not run |
 
+Full checks: Format/lint, Static analysis, Test, Build (planned).  
+Hooks that run checks: none found.  
 Typical duration: none measured (no code yet).
 
 ## Delivery and operations

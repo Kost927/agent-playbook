@@ -41,4 +41,4 @@ You do not receive the diff or the implementer's explanation, and you do not rea
 
 ## Output
 
-Fill the Results and Findings sections of `acceptance.md`. A `fail` blocks approval. A `not run` needs explicit owner acceptance before approval.
+Fill the Results and Findings sections of `acceptance.md`. When a human-facing interaction changes after your run (a fix, or a new or changed criterion), you re-run the affected Plan steps before review, or before push when the change comes after review, and add them to the Results. A `fail` blocks approval. A `not run` needs explicit owner acceptance before approval.

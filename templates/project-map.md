@@ -51,6 +51,8 @@ Status: `verified` = found in the repository or executed; `planned` = decided bu
 | Security: dynamic scan (DAST) | `<command or none found>` | `<CI or config path>` | `<planned/verified/unknown>` | `<result>` |
 | Quality: mutation testing | `<command or none found>` | `<CI or config path>` | `<planned/verified/unknown>` | `<result>` |
 
+Full checks: `<the commands that must pass on the commit that is pushed, for example Format/lint, Static analysis, Test, Build>`.  
+Hooks that run checks: `<pre-commit and pre-push hooks and the commands each runs, or none found>`.  
 Typical duration: `<each full command that takes minutes, for example "Format/lint: about 20 min (type-aware rules)", or none measured>`. Agents run those once on the final state, not before every commit.
 
 ## Delivery and operations

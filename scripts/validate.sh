@@ -199,6 +199,22 @@ check_rules = {
     "roles/implementer.md": ["targeted checks"],
     "roles/reviewer.md": ["outside the repository directory"],
 }
+ship_rules = {
+    "templates/local-workflow.md": ["in full in the chat", "pull request title equal to", "check the hosting tool", "Full checks line", "pre-push hook", "state the route", "before the tests commit exists", "re-run the affected Plan steps", "Commits added after review", "counts as a fresh session", "checkpoint summary comes before"],
+    "workflow.md": ["in full in the chat", "pull request title equal to", "check the hosting tool", "Full checks line", "pre-push hook", "state the route", "before the tests commit exists", "re-run the affected Plan steps", "Commits added after review", "counts as a fresh session", "checkpoint summary comes before"],
+    "skills/execute-task-workflow/SKILL.md": ["in full in the chat", "state the route", "Full checks line", "architecture.md", "playbook clone once"],
+    "skills/review-task/SKILL.md": ["Full checks line", "commits added after review"],
+    "roles/reviewer.md": ["Full checks line"],
+    "roles/implementer.md": ["Full checks line", "before the tests commit exists"],
+    "roles/acceptance-tester.md": ["re-run the affected Plan steps"],
+    "templates/project-map.md": ["Full checks:", "Hooks that run checks:"],
+    "bootstrap.md": ["Full checks", "hooks that run checks"],
+}
+for rule_file, phrases in ship_rules.items():
+    rule_text = (root / rule_file).read_text(encoding="utf-8")
+    for phrase in phrases:
+        if phrase not in rule_text:
+            errors.append(f"{rule_file}: missing ship rule: {phrase}")
 for rule_file, phrases in check_rules.items():
     rule_text = (root / rule_file).read_text(encoding="utf-8")
     for phrase in phrases:
