@@ -10,7 +10,7 @@ Rules between this heading and the playbook's managed block belong to the projec
 
 <!-- agent-playbook:start -->
 Playbook source: `https://github.com/Kost927/agent-playbook`  
-Playbook revision: `v0.10.1`  
+Playbook revision: `v0.10.2`  
 Last reconciled: `2026-12-22`  
 Update the date only when this file's facts change, playbook rules included; the revision always tracks the pinned playbook.
 

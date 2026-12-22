@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 # Check an initialized target repository against the playbook templates. Never writes.
+# Lines starting with "note:" are advice; they do not fail the check.
 #
 # Usage: scripts/check-target.sh [--agents claude,codex,cursor] [--no-skills] <target-dir>
 #   --agents     agents the target was initialized for (claude, codex, cursor). Default: Codex
@@ -28,8 +29,10 @@ target_root="$(cd "$1" && pwd)"
 
 python3 -X utf8 -I - "$playbook_root" "$target_root" "$agents" "$skills" <<'PY'
 import difflib
+import json
 import os
 import re
+import subprocess
 import sys
 from pathlib import Path
 from urllib.parse import unquote
@@ -379,6 +382,48 @@ for copy in sorted((target / ".claude" / "skills").glob("*/SKILL.md")):
         errors.append(f"{rel(copy)}: no canonical copy in .agents/skills/")
     elif canonical.read_bytes() != copy.read_bytes():
         errors.append(f"{rel(copy)}: differs from {rel(canonical)}")
+
+
+def uses_prettier():
+    if any(target.glob(".prettierrc*")) or any(target.glob("prettier.config.*")):
+        return True
+    try:
+        package = json.loads((target / "package.json").read_text(encoding="utf-8"))
+        return "prettier" in package or any("prettier" in (package.get(key) or {}) for key in ("dependencies", "devDependencies"))
+    except (OSError, ValueError, AttributeError, TypeError):
+        return False
+
+
+def prettier_skips(path):
+    """Whether Prettier leaves the playbook's text in this file alone."""
+    if path.resolve() != target.resolve() / rel(path):
+        return True  # Prettier does not follow symbolic links
+    before, start, rest = read(path).partition(START)
+    after = rest.partition(END)[2]
+    if start and before.rfind("<!-- prettier-ignore-start -->") > before.rfind("<!-- prettier-ignore-end -->") and "<!-- prettier-ignore-end -->" in after:
+        return True
+    ignore = target / ".prettierignore"
+    if not ignore.is_file():
+        return False
+    if rel(path) in read(ignore).splitlines():
+        return True
+    # .prettierignore has the syntax of .gitignore, so git can answer for patterns.
+    command = ["git", "-C", str(target), "-c", "core.fsmonitor=false", "-c", f"core.excludesFile={ignore}", "check-ignore", "-q", "--no-index", rel(path)]
+    try:
+        return subprocess.run(command, capture_output=True).returncode == 0
+    except OSError:
+        return False
+
+
+if uses_prettier():
+    # CLAUDE.md is left out: its block is one import line, which Prettier only surrounds with blank lines.
+    ours = [*managed_agents, docs / "workflow.md"]
+    if check_skills:
+        ours += [target / location / name / "SKILL.md" for location in locations for name in SKILL_NAMES]
+    for path in ours:
+        if path.is_file() and not prettier_skips(path):
+            how = "list it in .prettierignore" if path.name == "SKILL.md" else "put <!-- prettier-ignore-start --> and <!-- prettier-ignore-end --> around the managed block"
+            print(f"note: {rel(path)}: Prettier may rewrite the playbook's text, and this check would then fail; {how}")
 errors = list(dict.fromkeys(errors))
 
 if errors:

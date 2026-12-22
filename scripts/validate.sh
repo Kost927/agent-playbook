@@ -267,7 +267,7 @@ v010_rules = {
     "templates/agents-entry.md": ["write the route and why in the chat before the first edit", "a route named only there was not stated"],
     "templates/local-workflow.md": ["stop reading here", "the human cannot see your thinking", "Base: <branch>", "review-report.md", "roles/implementer.md", "Accepted without review:", "new `Reviewed commit: <sha>` line", "git stash push", "git add <paths>", "When the owner does not let agents commit", "Fix the cause of every FAIL"],
     "workflow.md": ["Base: <branch>", "Accepted without review:", "git stash push", "When the owner does not let agents commit", "scaffolding task"],
-    "bootstrap.md": ["replacing the block would delete it", "## Local additions"],
+    "bootstrap.md": ["**Formatters.**", "prettier-ignore-start", "list the skill copies in `.prettierignore`", "Differences that only a formatter made", "replacing the block would delete it", "## Local additions"],
     "templates/task.md": ["Base:", "Accepted without review:"],
     "greenfield.md": ["before its review, run bootstrap in update mode"],
 }
@@ -281,7 +281,7 @@ v07_rules = {
     "README.md": ["~/.cursor/plugins/local/agent-playbook"],
 }
 # Keep rule files from growing and repeating themselves.
-word_budgets = {"workflow.md": 5700, "templates/local-workflow.md": 4100, "bootstrap.md": 3050, "onboarding.md": 1240, "audit.md": 1280, "integrations.md": 1680, "greenfield.md": 800}
+word_budgets = {"workflow.md": 5700, "templates/local-workflow.md": 4100, "bootstrap.md": 3175, "onboarding.md": 1240, "audit.md": 1280, "integrations.md": 1680, "greenfield.md": 800}
 word_budgets.update({str(p.relative_to(root)): 1350 for p in root.glob("templates/skills/*/SKILL.md")})
 word_budgets.update({str(p.relative_to(root)): 930 for p in root.glob("roles/*.md")})
 for rule_file, budget in word_budgets.items():

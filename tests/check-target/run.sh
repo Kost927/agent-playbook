@@ -47,6 +47,14 @@ expect_skills() {
     failures=$((failures + 1))
   fi
 }
+# Prettier rewrites Markdown, so the checker notes playbook files that nothing protects from it.
+prettier_case() { # <files expected in notes, space separated, or none> <name>
+  local out got
+  if ! out="$(cd / && "$checker" "$work/t" 2>&1)"; then echo "check-target case '$2': must not fail: $out" >&2; failures=$((failures + 1)); return; fi
+  got="$(sed -n 's/^note: \([^:]*\): Prettier.*/\1/p' <<<"$out" | tr '\n' ' ')"; got="${got% }"
+  if [[ "${got:-none}" != "$1" ]]; then echo "check-target case '$2': expected notes for '$1', got '${got:-none}'" >&2; failures=$((failures + 1)); fi
+}
+protect() { for f in "$@"; do awk '/^<!-- agent-playbook:start -->$/{print "<!-- prettier-ignore-start -->"} {print} /^<!-- agent-playbook:end -->$/{print "<!-- prettier-ignore-end -->"}' "$work/t/$f" > "$work/p" && cp "$work/p" "$work/t/$f"; done; }
 edit_skill() { python3 -I - "$work/t" "$1" "$2" <<'PY4'
 import sys
 from pathlib import Path
@@ -237,9 +245,23 @@ anchor_case pass "explicit HTML anchors" '# T\n\n<a id="setup"></a>\n<a name="us
 fresh; mkdir -p "$work/t/src"; printf 'x\n' > "$work/t/src/a.md"; printf '\n[l](../../src/a.md#L10) [m](../../src/a.md#L1-L3)\n' >> "$work/t/docs/agent/capability-map.md"; expect pass "line anchors"
 }
 
+group_5() {
+local entries="AGENTS.md docs/agent/workflow.md" skills="" d s
+for d in .agents .claude; do for s in execute-task-workflow initialize-agent-workflow review-task; do skills="$skills $d/skills/$s/SKILL.md"; done; done
+fresh; skills_fixture; prettier_case none "no Prettier"
+fresh; skills_fixture; printf '{"devDependencies":{"eslint-plugin-prettier":"1"}}\n' > "$work/t/package.json"; prettier_case none "another package with prettier in its name"
+fresh; skills_fixture; printf '{"devDependencies":{"prettier":"3"}}\n' > "$work/t/package.json"; prettier_case "$entries$skills" "Prettier in package.json, nothing protected"
+protect AGENTS.md docs/agent/workflow.md; prettier_case "${skills# }" "managed blocks protected, skills not"
+printf '%s\n' $skills > "$work/t/.prettierignore"; prettier_case none "blocks and skills protected"
+fresh; skills_fixture; printf '{}\n' > "$work/t/.prettierrc.json"; git -C "$work/t" init -q; printf '.agents/\n.claude/skills/\n*.md\n!AGENTS.md\n' > "$work/t/.prettierignore"; prettier_case AGENTS.md "ignore patterns"
+fresh; skills_fixture; printf 'not json\n' > "$work/t/package.json"; prettier_case none "unreadable package.json"
+fresh; skills_fixture; printf '{}\n' > "$work/t/.prettierrc"; printf '%s\n' $entries $skills > "$work/t/.prettierignore"; for s in execute-task-workflow initialize-agent-workflow review-task; do rm -r "$work/t/.claude/skills/$s"; ln -s "../../.agents/skills/$s" "$work/t/.claude/skills/$s"; done; sed -i.bak '/^\.claude/d' "$work/t/.prettierignore"; rm -f "$work/t/.prettierignore.bak"; prettier_case none "linked skill copies, which Prettier skips"
+fresh; skills_fixture; printf '{}\n' > "$work/t/.prettierrc"; printf '\n<!-- prettier-ignore-start -->\n<!-- prettier-ignore-end -->\n' >> "$work/t/AGENTS.md"; printf '%s\n' docs/agent/workflow.md $skills > "$work/t/.prettierignore"; prettier_case AGENTS.md "an ignore range somewhere else"
+}
+
 # The groups are independent, so they run at the same time, each in its own directory.
 pids=()
-for group in group_1 group_2 group_3 group_4; do
+for group in group_1 group_2 group_3 group_4 group_5; do
   (work="$work/$group"; mkdir -p "$work"; failures=0; "$group"; exit "$((failures > 0))") &
   pids+=("$!")
 done
