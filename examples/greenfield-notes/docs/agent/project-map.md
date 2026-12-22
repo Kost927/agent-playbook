@@ -47,7 +47,7 @@ One planned unit: web server, SQLite storage with full-text search, Google sign-
 | Targeted checks (changed files) | not decided | none found | unknown | not run |
 | Test | `npm test` | ADR-0001 | planned | not run |
 | Build | `npm run build` | ADR-0001 | planned | not run |
-| System/acceptance | not decided | none found | unknown | not run |
+| Start or run locally (acceptance) | not decided | none found | unknown | not run |
 | Security: static analysis (SAST) | not decided | none found | unknown | not run |
 | Security: dependency audit | not decided | none found | unknown | not run |
 | Security: dynamic scan (DAST) | not decided | none found | unknown | not run |

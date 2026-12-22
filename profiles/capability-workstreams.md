@@ -70,15 +70,9 @@ This is a scoping rule, not a technology profile.
 - Identify shared configuration, generated outputs, ownership, and release coupling.
 - Determine the complete affected-unit set, including downstream consumers.
 - Use root instructions for shared policy and nested instructions only for genuinely different local facts.
-- Validate at the narrowest sufficient scope, then run required affected/dependent checks.
+- Run targeted checks on the affected units while working; the project map's Full checks, including affected dependents, run once on the pushed commit.
 - Avoid copying the central workflow into every package; reference it and keep local deltas close to their boundary.
 
 ## Task activation record
 
-For Standard and Full tasks, record:
-
-| Workstream | Affected scope | Relevant criteria/risks | Required evidence |
-| --- | --- | --- | --- |
-| `<detected concern>` | `<paths/units>` | `<AC IDs and risks>` | `<tests, commands, review>` |
-
-If a workstream is plausibly affected but evidence is unavailable, mark it as an unresolved risk rather than silently omitting it.
+For Standard and Full tasks, record active workstreams in the specification's *Affected units and workstreams* table, and tie each one's risks and required evidence (tests, commands, review) to acceptance criteria. If a workstream is plausibly affected but evidence is unavailable, mark it as an unresolved risk rather than silently omitting it.

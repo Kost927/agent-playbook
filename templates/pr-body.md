@@ -32,10 +32,14 @@ AC: <its criterion ids>
 ## Commits
 
 - Tests commit: `<sha, or n/a for Direct/Fast>`
-- Acceptance plan commit: `<sha of each plan commit in order, or n/a>` (or Acceptance plan hash: `<hash>` when task artifacts are not committed); acceptance plan results: `<path to acceptance.md, or n/a>`; owner accepted `not run`: `<AC-IDs and date, or none>`
+- Acceptance plan commit: `<sha of each plan commit in order, or n/a>` (or Acceptance plan hash: `<hash>` when task artifacts are not committed)
+- Acceptance plan results: `<path to acceptance.md, or n/a>`
+- Owner accepted `not run`: `<AC-IDs and date, or none>`
 - `<sha>` — `<subject>` (Task: `<id>`, AC: `<ids>`)
 
 ## Checks run
+
+Full checks on pushed commit `<sha>` (mark those run by the pre-push hook or by the reviewer's clean checkout):
 
 | Check | Command | Result |
 | --- | --- | --- |
@@ -47,7 +51,7 @@ Not run: `<check — reason>`
 
 ## Test integrity
 
-Output of `scripts/check-tests-diff.sh --repo <target> --tests-commit <sha> <base>` and how each reported item was explained in review, or `n/a — Direct/Fast`, or `n/a — no test runner`.
+Output of `scripts/check-tests-diff.sh --repo <target> --tests-commit <latest sha> <base>` and how each reported item was explained in review, or `n/a — Direct/Fast`, or `n/a — no test runner`.
 
 ## Security checks
 

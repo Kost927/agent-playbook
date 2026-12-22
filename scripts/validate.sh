@@ -117,11 +117,11 @@ for rule_file, phrases in greenfield_rules.items():
             errors.append(f"{rule_file}: missing greenfield rule: {phrase}")
 
 question_rules = {
-    "workflow.md": ["## Questions and checkpoints", "look first", "Lead with your recommendation", "one at a time", "list assumptions in the final report", "wait for approval", "new checkpoint", "Decisions table", "before writing tests or implementation code", "stop editing", "run the Standard/Full checkpoint"],
+    "workflow.md": ["## Questions and checkpoints", "look first", "recommended option first", "list assumptions in the final report", "wait for approval", "new checkpoint", "Decisions table", "before writing tests or implementation code", "stop editing", "run the Standard/Full checkpoint"],
     "templates/specification.md": ["## Assumptions"],
     "templates/local-workflow.md": ["Questions and checkpoints", "new checkpoint", "wait for approval", "look first", "stop editing", "affected units", "before writing tests or implementation code"],
-    "skills/execute-task-workflow/SKILL.md": ["Questions and checkpoints", "checkpoint", "docs/agent/workflow.md"],
-    "roles/implementer.md": ["Questions and checkpoints", "checkpoint"],
+    "skills/execute-task-workflow/SKILL.md": ["Questions and checkpoints", "docs/agent/workflow.md"],
+    "roles/implementer.md": ["Questions and checkpoints"],
 }
 for rule_file, phrases in question_rules.items():
     rule_text = (root / rule_file).read_text(encoding="utf-8")
@@ -160,9 +160,9 @@ if "<TASK_ARTIFACTS_PATH>" in (root / "templates/local-workflow.md").read_text(e
     errors.append("templates/local-workflow.md: TASK_ARTIFACTS_PATH placeholder must be replaced by the default path")
 
 context_rules = {
-    "workflow.md": ["## Context and models", "artifacts on disk", "fresh session", "context isolation", "implementer's narrative", "deep", "different model family", "session default", "record the approval", "On Standard and Full routes, tests come from a different context"],
-    "templates/local-workflow.md": ["Context and models", "fresh session", "artifacts on disk", "different model family", "| Role | Tier | Model |", "never guess model names", "return to the artifacts", "record the approval"],
-    "bootstrap.md": ["model roster", "keep the repository's model roster"],
+    "workflow.md": ["## Context and models", "artifacts on disk", "context isolation", "implementer's narrative", "deep", "different model family", "session default", "record the approval", "On Standard and Full routes, tests come from a different context"],
+    "templates/local-workflow.md": ["Context and models", "artifacts on disk", "different model family", "| Role | Tier | Model |", "never guess model names", "return to the artifacts", "record the approval"],
+    "bootstrap.md": ["keep the repository's model roster"],
     "templates/review-report.md": ["Implementer: ", "Reviewer: "],
     "templates/handoff.md": ["Start a fresh session"],
     "roles/reviewer.md": ["Context and models"],
@@ -180,12 +180,12 @@ for rule_file, phrases in context_rules.items():
             errors.append(f"{rule_file}: missing context rule: {phrase}")
 
 process_rules = {
-    "templates/local-workflow.md": ["git clone --depth 1 --branch <revision>", "full 40 characters", "ask the human before recording", "split into phases", "final fresh-context review of the whole branch", "squash commit message", "Acceptance plan hash", "git hash-object --stdin"],
-    "workflow.md": ["read-only clone at the pinned revision", "split into phases", "final fresh-context review of the whole branch", "squash commit message", "Acceptance plan hash", "git hash-object --stdin"],
+    "templates/local-workflow.md": ["git clone --depth 1 --branch <revision>", "full 40 characters", "ask the human before recording", "split into phases", "final fresh-context review of the whole branch", "git hash-object --stdin"],
+    "workflow.md": ["read-only clone at the pinned revision", "split into phases", "final fresh-context review of the whole branch", "git hash-object --stdin"],
     "skills/review-task/SKILL.md": ["ask the human before recording", "whole branch", "Acceptance plan hash"],
     "bootstrap.md": ["full 40-character commit SHA"],
     "roles/reviewer.md": ["ask the human before recording", "Acceptance plan hash"],
-    "skills/execute-task-workflow/SKILL.md": ["Acceptance plan commit", "acceptance tester", "before review", "squash commit message"],
+    "skills/execute-task-workflow/SKILL.md": ["Acceptance plan commit", "acceptance tester", "squash commit message"],
     "audit.md": ["Acceptance plan hash"],
     "roles/acceptance-tester.md": ["Acceptance plan hash"],
     "templates/task.md": ["Acceptance plan hash:"],
@@ -241,16 +241,23 @@ for rule_file, phrases in process_rules.items():
         if phrase not in rule_text:
             errors.append(f"{rule_file}: missing process rule: {phrase}")
 
+import ast as _ast
+_source = (root / "scripts/validate.sh").read_text(encoding="utf-8")
+for _block in _source.split("<<'PY'\n")[1:]:
+    for _node in _ast.walk(_ast.parse(_block.split("\nPY\n", 1)[0])):
+        if isinstance(_node, _ast.Dict):
+            _keys = [k.value for k in _node.keys if isinstance(k, _ast.Constant)]
+            for _key in sorted({k for k in _keys if _keys.count(k) > 1}):
+                errors.append(f"scripts/validate.sh: duplicate rule key {_key!r} hides earlier phrases")
+
 integrity_rules = {
     "workflow.md": ["Tests commit", "check-tests-diff.sh", "--repo <target>", "weakened in place", "minimal stubs", "new tests-only commit", "New tests added after the tests commit are allowed", "git hook rejects the tests commit", "never bypass hooks without that decision"],
     "templates/local-workflow.md": ["Tests commit", "check-tests-diff.sh", "--repo <target>", "minimal stubs", "new tests-only commit", "heuristic", "git hook rejects the tests commit", "never skip or weaken tests, or bypass hooks, to get past it"],
     "audit.md": ["**Git hooks against tests-first:**", "Local additions"],
-    "roles/reviewer.md": ["--repo <target>", "weakened in place"],
-    "skills/review-task/SKILL.md": ["--repo <target>"],
+    "roles/reviewer.md": ["--repo <target>", "weakened in place", "check-tests-diff.sh"],
+    "skills/review-task/SKILL.md": ["--repo <target>", "check-tests-diff.sh"],
     "templates/task.md": ["Tests commit:"],
     "templates/review-report.md": ["## Test integrity"],
-    "roles/reviewer.md": ["check-tests-diff.sh"],
-    "skills/review-task/SKILL.md": ["check-tests-diff.sh"],
     "roles/implementer.md": ["Tests commit"],
 }
 for rule_file, phrases in integrity_rules.items():
@@ -315,15 +322,13 @@ for rule_file, phrases in artifact_rules.items():
             errors.append(f"{rule_file}: missing artifact rule: {phrase}")
 
 onboarding_rules = {
-    "bootstrap.md": ["(onboarding.md)", "Independent review", "asked, not answered"],
-    "onboarding.md": ["one decision at a time", "(Recommended)", "asked, not answered", "Silence is never acceptance", "Considered, not risk zones", "never re-asks", "explicit yes", "owner installs"],
-    "workflow.md": ["starts at that zone's minimum route", "Ask one decision at a time", "structured question tool"],
+    "bootstrap.md": ["(onboarding.md)", "onboarding.md#update-mode"],
+    "onboarding.md": ["one decision per question", "never changes another recorded model", "(Recommended)", "asked, not answered", "Silence is never acceptance", "Considered, not risk zones", "never re-asks", "explicit yes", "owner installs"],
+    "workflow.md": ["starts at that zone's minimum route", "Keep each question to one decision", "structured question tool"],
     "templates/local-workflow.md": ["starts at that zone's minimum route", "| Independent review |"],
     "templates/capability-map.md": ["## Risk zones", "| Zone | Paths | Why | Minimum route | Source |", "Considered, not risk zones"],
     "templates/integration-map.md": ["## Tools (MCP servers and plugins)", "| Tool and version | Need | Scope | Config path | Status | Approved on |"],
     "integrations.md": ["## Recommending MCP servers and plugins", "environment-variable references", "read-only", "never production credentials"],
-    "onboarding.md#roster": ["Onboarding may add the `Independent review` row and fill roster rows that are missing, `unknown — asked, not answered`, or `session default` when the owner asks, only from the owner's answers; it never changes another recorded model."],
-    "bootstrap.md#roster": ["Onboarding may add the `Independent review` row and fill roster rows that are missing, `unknown — asked, not answered`, or `session default` when the owner asks, only from the owner's answers; it never changes another recorded model."],
     "templates/local-workflow.md#roster": ["Onboarding may add the `Independent review` row and fill roster rows that are missing, `unknown — asked, not answered`, or `session default` when the owner asks, only from the owner's answers; it never changes another recorded model."],
     "templates/integration-map.md#status": ["exactly one of these values, with no suffix"],
     "templates/capability-map.md#unanswered": ["| unknown — asked, not answered (<YYYY-MM-DD>) | — | — | — | — |"],
@@ -336,7 +341,7 @@ cursor_rules = {
     "bootstrap.md": [".cursor/rules", ".cursorrules", "Cursor reads"],
     "onboarding.md": [".cursor/mcp.json"],
     "integrations.md": [".cursor/mcp.json", "${env:NAME}"],
-    "README.md": ["Cursor", "Name only the agents you use"],
+    "README.md": ["Name only the agents you use"],
     "docs/flow.html": ["Cursor"],
     "skills/initialize-agent-workflow/SKILL.md": ["Cursor"],
 }
@@ -349,7 +354,7 @@ for rule_file, phrases in cursor_rules.items():
             errors.append(f"{rule_file}: missing Cursor rule: {phrase}")
 
 audit_rules = {
-    "bootstrap.md": ["Template files carry filling instructions", "(audit.md)", "Before step 1.1", "approved repository findings must be gone", "<!-- Generated by the Agent Playbook."],
+    "bootstrap.md": ["Template files carry filling instructions", "(audit.md)", "Before the first step below", "approved repository findings must be gone", "<!-- Generated by the Agent Playbook."],
     "onboarding.md": ["(audit.md)", "Setup audit"],
     "greenfield.md": ["(audit.md)"],
     "audit.md": ["agent-docs-ignored", "agent-tasks-ignored", "scripts/audit-ai-setup.sh", "--global", "user-level:", "never fixes user-level", "judgment:", "Setup audit"],
@@ -378,7 +383,7 @@ notest_rules = {
     "workflow.md": ["### Repositories without a test runner", "Acceptance plan commit", "propose adding a test runner"],
     "templates/local-workflow.md": ["Acceptance plan commit", "no test runner", "roles/acceptance-tester.md"],
     "templates/task.md": ["Acceptance plan commit"],
-    "templates/pr-body.md": ["acceptance plan"],
+    "templates/pr-body.md": ["Acceptance plan results"],
     "workflow.md#acceptance": ["### 8a. Check acceptance in the running software", "never uses production"],
     "roles/acceptance-tester.md": ["Never use production", "real payments", "never install a tool", "do not read the implementation"],
     "roles/reviewer.md": ["acceptance plan was committed before implementation"],

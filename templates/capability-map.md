@@ -22,8 +22,6 @@ This map is derived from repository evidence. It is not a fixed frontend/backend
 
 Only include workstreams supported by evidence, or `planned` workstreams traced to the product brief or stack ADR. One unit may have multiple rows.
 
-<!-- template: Remove template comments when filling this file. -->
-
 Design system: `<component library and design-token paths, or none found>`. Reuse existing components; justify new ones in the specification.
 
 ## Cross-cutting concerns

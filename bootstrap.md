@@ -19,7 +19,7 @@ This document tells an agent how to initialize or update the workflow in a targe
 
 ### 1. Establish scope and constraints
 
-Before step 1.1, settle permission for the user-level part of the AI setup audit: use the request's permission line or the decision recorded in `docs/agent/integrations.md`; otherwise ask the one yes/no question from [`audit.md`](audit.md#permission-for-user-level-setup) and wait. In a non-interactive run, audit the repository only.
+Before the first step below, settle permission for the user-level part of the AI setup audit: use the request's permission line or the decision recorded in `docs/agent/integrations.md`; otherwise ask the one yes/no question from [`audit.md`](audit.md#permission-for-user-level-setup) and wait. In a non-interactive run, audit the repository only.
 
 1. Use the directory the user names as the target root. Only when none is named, use `git rev-parse --show-toplevel`. If the target is nested inside another repository, record that in the final report.
 2. Read instruction files from the repository root down to relevant subdirectories, including `AGENTS.md`, `CLAUDE.md`, Cursor rules (`.cursor/rules/*.mdc`, and `.cursorrules` if present), `README`, contribution guides, and tool-specific rule files.
@@ -38,7 +38,9 @@ Inspect manifests, lockfiles, CI configuration, build configuration, test config
 
 - package manager and runtime versions;
 - entry points, modules, ownership boundaries, and dependency direction;
-- build, static analysis, formatting, test, packaging, generation, migration, and validation commands, plus targeted commands for changed files (lint, format, related tests), the Full checks that must pass on a pushed commit, the git hooks that run checks (pre-commit, pre-push) with their commands, whether the repository-wide lint ignores the task artifacts path (many linters scan git-ignored folders; if it does not, propose adding it to the lint ignores), and the typical duration of full commands that take minutes;
+- build, static analysis, formatting, test, packaging, generation, migration, and validation commands;
+- targeted commands for changed files (lint, format, related tests), the Full checks that must pass on a pushed commit, the git hooks that run checks (pre-commit, pre-push) with their commands, and the typical duration of full commands that take minutes;
+- whether the repository-wide lint ignores the task artifacts path (many linters scan git-ignored folders); if it does not, propose adding it to the lint ignores;
 - inbound and outbound contracts, persistence, state, messaging, jobs, error handling, caching, and generated artifacts;
 - user or machine interfaces, accessibility or protocol constraints, compatibility guarantees, and good examples;
 - an existing design system for human-facing interfaces (component library, design tokens), recorded in the capability map, and `none found` when absent;
@@ -60,7 +62,7 @@ For a monorepo, first map shared root policy and the dependency graph, then repe
 
 ### 3.1 Onboard the owner
 
-Follow [`onboarding.md`](onboarding.md): ask one decision at a time with options, starting with the `Setup audit` findings from step 1.6, then the questions discovery could not settle (risk zones, staging, independent review, models) and evidence-tied tool recommendations, then wait for answers before step 4. Unanswered questions are recorded as `unknown — asked, not answered (<YYYY-MM-DD>)`. In greenfield, onboarding follows the interview and skips what the product brief settles.
+Follow [`onboarding.md`](onboarding.md): ask one decision per question, with options, starting with the `Setup audit` findings from step 1.6, then the questions discovery could not settle (risk zones, staging, independent review, models) and evidence-tied tool recommendations, then wait for answers before step 4. Unanswered questions are recorded as `unknown — asked, not answered (<YYYY-MM-DD>)`. In greenfield, onboarding follows the interview and skips what the product brief settles.
 
 ### 4. Plan files before writing
 
@@ -150,7 +152,7 @@ Use update mode when agent files already record a playbook revision.
 3. Re-scan target-repository facts that may have changed since initialization, and rerun the audit from [`audit.md`](audit.md) with the recorded user-level permission; report only findings not already decided.
 4. Re-check every `planned` entry; mark it `verified` with evidence, or keep or correct it and report it as a discrepancy. Do not silently delete it. Re-check `proposed` ADRs and report any still awaiting human confirmation.
 5. Update only marked managed sections and factual sections whose evidence changed. Add rows and lines the current project-map template has and the map lacks (for example targeted checks, Full checks, and Hooks that run checks), from repository evidence.
-6. Preserve local decisions, manual additions, and stricter repository rules; keep the repository's model roster as it is, with one exception: Onboarding may add the `Independent review` row and fill roster rows that are missing, `unknown — asked, not answered`, or `session default` when the owner asks, only from the owner's answers; it never changes another recorded model. If the capability map has no `## Risk zones` section, run [`onboarding.md`](onboarding.md) once; otherwise it asks only about new gaps.
+6. Preserve local decisions, manual additions, and stricter repository rules; keep the repository's model roster as it is, except what [`onboarding.md`](onboarding.md#update-mode) may fill from the owner's answers. If the capability map has no `## Risk zones` section, run [`onboarding.md`](onboarding.md) once; otherwise it asks only about new gaps.
 7. If a new shared rule conflicts with a local rule, keep the local rule and report the conflict.
 8. Validate as described above and run a no-write second pass for idempotency.
 

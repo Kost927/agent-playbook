@@ -80,7 +80,7 @@ Starting state: the repository contains only `README.md`. The request was "Initi
 
 ---
 
-**Agent:** Before I write the files, four onboarding questions the brief does not settle, one at a time. No tools are recommended yet: there is no code, CI, or tracker to connect to; I'll revisit this when update mode runs after scaffolding.
+**Agent:** Before I write the files, four onboarding questions the brief does not settle, one decision per question. No tools are recommended yet: there is no code, CI, or tracker to connect to; I'll revisit this when update mode runs after scaffolding.
 
 ```text
 Risk zone (1 of 4): every page requires company sign-in (answer 5). Should the
@@ -123,7 +123,7 @@ a) session default for all three (Recommended)
 
 **Human:** a.
 
-*Why: `onboarding.md` follows the interview in greenfield, skips what the brief settles (hosting, data, budget), and asks one decision at a time; risk zones name planned areas instead of paths.*
+*Why: `onboarding.md` follows the interview in greenfield, skips what the brief settles (hosting, data, budget), and asks one decision per question; risk zones name planned areas instead of paths.*
 
 ---
 

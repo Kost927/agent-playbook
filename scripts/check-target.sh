@@ -315,13 +315,9 @@ for path in generated:
 if check_skills:
     locations = [".agents/skills"] + ([".claude/skills"] if "claude" in agents else [])
     for name in SKILL_NAMES:
-        canonical = target / ".agents" / "skills" / name / "SKILL.md"
         for location in locations:
             if not (target / location / name / "SKILL.md").exists():
                 errors.append(f"{location}/{name}/SKILL.md: missing")
-        copy = target / ".claude" / "skills" / name / "SKILL.md"
-        if canonical.exists() and copy.exists() and canonical.read_bytes() != copy.read_bytes():
-            errors.append(f"{rel(copy)}: differs from {rel(canonical)}")
 for copy in sorted((target / ".claude" / "skills").glob("*/SKILL.md")):
     canonical = target / ".agents" / "skills" / copy.parent.name / "SKILL.md"
     if not canonical.exists():

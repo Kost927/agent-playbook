@@ -38,6 +38,6 @@ Report:
 - tests added or updated, with the behavior each proves;
 - checks not run and why;
 - assumptions, unresolved decisions, and remaining risks;
-- the next recommended action, normally independent review.
+- the next recommended action, normally acceptance testing when triggered, then independent review.
 
 Do not describe inferred success as an executed verification.

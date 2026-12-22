@@ -25,6 +25,9 @@ Output of `scripts/check-tests-diff.sh --repo <target> --tests-commit <latest sh
 
 ## Checks performed
 
+Reviewed commit: `<sha>` · Scope: `<phase review (targeted) | final or whole-branch>` · Clean checkout: `<path outside the repository, removed | not used — light variant | not used — Standard>`  
+Acceptance plan: `<unchanged since <sha> | hash matches | n/a>`
+
 | Check | Result | Notes |
 | --- | --- | --- |
 | `<command or scenario>` | `<pass/fail>` | `<relevant output>` |

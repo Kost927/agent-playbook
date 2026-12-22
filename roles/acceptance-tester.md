@@ -28,6 +28,7 @@ You do not receive the diff or the implementer's explanation, and you do not rea
 - Never send emails, SMS, push notifications, or webhooks to real people; use sandbox modes or stop.
 - Run data-changing steps only against a confirmed local or staging backend, and say which data you touched.
 - Never ask for passwords or tokens in the chat; take credentials from the environment variables or secret store the project map names. If a human pastes one, use it only in this session, never write it to a file, commit, log, or the Results, and suggest rotating it.
+- Do not start a service, container, virtual machine, or desktop application, or pull an image, beyond the project map's start command without the human's explicit approval; stop and remove what you started.
 - If a step would need anything else (credentials you do not have, a production-only feature), stop and mark it `not run`.
 
 ## Procedure

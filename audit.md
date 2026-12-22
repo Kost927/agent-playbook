@@ -4,7 +4,7 @@ Use this procedure from [`bootstrap.md`](bootstrap.md) before onboarding. Many r
 
 ## When to run
 
-- Every initialization, including greenfield: run it before the interview, because an empty repository can still have agent configuration and user-level setup. Report its findings first in the onboarding that follows the interview.
+- Every initialization, including greenfield (see [`greenfield.md`](greenfield.md#outputs)): an empty repository can still have agent configuration and user-level setup.
 - Update mode: rerun it and report only findings that are not already decided.
 
 ## Permission for user-level setup
@@ -56,7 +56,7 @@ Record each as kind `judgment: <short slug>` with the locations involved.
 
 ## Report
 
-Report the `Setup audit` findings first in onboarding, as described in [`onboarding.md`](onboarding.md#asking): number them `A1`, `A2`, … and ask each as its own question, with the evidence and one recommendation (keep, remove, rename, merge, or name a primary owner) offered first. List warnings and judgment findings; mention `info` lines only when they matter for a decision. When nothing needs a decision, say so in one line of the opening message, including whether user-level setup was included.
+Report the `Setup audit` findings first in onboarding and ask each as described in [`onboarding.md`](onboarding.md#asking). List warnings and judgment findings; mention `info` lines only when they matter for a decision. When nothing needs a decision, say so in one line of the opening message, including whether user-level setup was included.
 
 ## Fix
 

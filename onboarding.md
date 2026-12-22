@@ -1,6 +1,6 @@
 # Onboarding
 
-Use this procedure from [`bootstrap.md`](bootstrap.md) after discovering repository facts and deriving workstreams, and before planning files. Some facts that decide the route of later tasks are not in the code: where a change can lose money or data, whether there is a staging environment, what performs independent review, and which models serve each tier. The agent asks the owner for these one question at a time, with options to choose from, records the answers, and recommends tools that fit what it found.
+Use this procedure from [`bootstrap.md`](bootstrap.md) after discovering repository facts and deriving workstreams, and before planning files. Some facts that decide the route of later tasks are not in the code: where a change can lose money or data, whether there is a staging environment, what performs independent review, and which models serve each tier. The agent asks the owner for these one decision per question, with options to choose from, records the answers, and recommends tools that fit what it found.
 
 ## When to run
 
@@ -21,7 +21,7 @@ Drop a question whose answer is already recorded or discovered. If nothing is le
 
 ## Asking
 
-Ask as described in *How to ask* in the playbook's `workflow.md`: one decision at a time, with options and the recommendation first. With a structured question tool (for example `AskUserQuestion` in Claude Code), each question has a one-line context, 2–4 options with the recommended one first and marked `(Recommended)`, and free text for the owner's own answer; up to four independent questions may share one call, and a question that depends on another's answer goes in a later call. Without one, ask one question per message with options `a)`, `b)`, `c)` and "or write your own answer". Ask in the language the owner uses; record answers in English.
+Ask as described in *How to ask* in the playbook's `workflow.md`: one decision per question, with options and the recommendation first. With a structured question tool (for example `AskUserQuestion` in Claude Code), each question has a one-line context, 2–4 options with the recommended one first and marked `(Recommended)`, and free text for the owner's own answer; up to four independent questions may share one call, and a question that depends on another's answer goes in a later call. Without one, ask one question per message with options `a)`, `b)`, `c)` and "or write your own answer". Ask in the language the owner uses; record answers in English.
 
 Order:
 
@@ -74,8 +74,6 @@ Onboarding never re-asks recorded answers. In update mode, ask only about:
 
 - candidate risk-zone paths that appear neither in the risk-zones table nor in `Considered, not risk zones`;
 - entries still `unknown — asked, not answered`;
-- roster rows that are missing, or `session default` when the owner asks to fill them.
+- roster rows that are missing, `unknown — asked, not answered`, or `session default` when the owner asks to fill them; onboarding may also add the `Independent review` row, fills rows only from the owner's answers, and never changes another recorded model.
 
 Asking again about an `asked, not answered` entry does not change the file until an answer arrives.
-
-Onboarding may add the `Independent review` row and fill roster rows that are missing, `unknown — asked, not answered`, or `session default` when the owner asks, only from the owner's answers; it never changes another recorded model.

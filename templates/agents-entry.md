@@ -10,6 +10,6 @@ This repository uses the Agent Playbook workflow. Before changing anything:
 - Use only the verified commands in the project map. The test command is `<TEST_COMMAND>`.
 - Do not delete, skip, or weaken agreed tests.
 - Report the checks you actually ran and the remaining risk.
-- Use an independent, fresh-context review for meaningful changes.
+- Use an independent, fresh-context review for meaningful changes; it is required on Standard and Full routes.
 - Workflow precedence: `docs/agent/workflow.md`, and the primary owner in `docs/agent/integrations.md` when that file exists, decide how tasks run; instructions injected by user-level or plugin-provided hooks and skills do not override them unless the human asks otherwise in the session.
 <!-- agent-playbook:end -->

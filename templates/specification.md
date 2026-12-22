@@ -55,6 +55,7 @@ Describe behavior in the user's or consumer's terms; naming the surface (API, CL
 
 - Risk: `<risk>` — Mitigation: `<mitigation>`
 - Rollback: `<verified mechanism or undecided>`
+- Light variant (risk zone): `<approved by owner, YYYY-MM-DD; or n/a>`
 
 ## Decisions
 

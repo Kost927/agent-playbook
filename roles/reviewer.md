@@ -11,6 +11,7 @@ Run in a fresh context, on a different model family than the implementation when
 - relevant contracts, ADRs, and project map;
 - complete diff and access to surrounding code;
 - test and validation results, clearly distinguished from claims;
+- the task card, with its tests and acceptance plan commits;
 - the task's `acceptance.md` Results, when the acceptance tester ran.
 
 ## Procedure
@@ -26,7 +27,8 @@ Run in a fresh context, on a different model family than the implementation when
 9. Run proportionate checks when available, including the project map's security commands. On Full routes, unless the specification records an approved light variant, run them from a clean checkout outside the repository directory, removed afterwards (fresh clone or worktree, clean install); on Standard a clean checkout is recommended. Phase reviews of a task split into phases run targeted checks and the phase's related tests; the full checks and the clean checkout belong to the final whole-branch review. The full checks are the project map's Full checks line; a pre-push hook that already ran some of them on the same commit counts. State exactly what ran and what did not.
 10. Give each finding a concrete scenario or counterexample, user/operational impact, precise location, and related criterion.
 11. Separate blocking findings from non-blocking improvements and residual risk.
-12. In the first review pass, do not modify code unless explicitly asked; preserve independence of diagnosis.
+12. When asked to look at commits added after review (fixes, follow-ups), review their diff against the earlier findings and the criteria before push.
+13. In the first review pass, do not modify code unless explicitly asked; preserve independence of diagnosis.
 
 ## Finding quality bar
 

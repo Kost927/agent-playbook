@@ -45,7 +45,7 @@ Status: `verified` = found in the repository or executed; `planned` = decided bu
 | Targeted checks (changed files) | `<lint, format, and related tests for the changed files, or unavailable>` | `<path>` | `<planned/verified/unknown>` | `<result>` |
 | Test | `<command or none found>` | `<path>` | `<planned/verified/unknown>` | `<result>` |
 | Build | `<command or unavailable>` | `<path>` | `<planned/verified/unknown>` | `<result>` |
-| System/acceptance | `<command or unavailable>` | `<path>` | `<planned/verified/unknown>` | `<result>` |
+| Start or run locally (acceptance) | `<command or unavailable>` | `<path>` | `<planned/verified/unknown>` | `<result>` |
 | Security: static analysis (SAST) | `<command or none found>` | `<CI or config path>` | `<planned/verified/unknown>` | `<result>` |
 | Security: dependency audit | `<command or none found>` | `<CI or config path>` | `<planned/verified/unknown>` | `<result>` |
 | Security: dynamic scan (DAST) | `<command or none found>` | `<CI or config path>` | `<planned/verified/unknown>` | `<result>` |

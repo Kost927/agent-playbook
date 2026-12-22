@@ -3,7 +3,7 @@
 - Specification: `<path>`
 - Related ADRs: `<paths or none>`
 
-Required on Full routes, and on Standard routes when a new module or unit is added or boundaries between units change. Write it before the checkpoint and summarize it there. Keep it to what reviewers need; decisions with real alternatives go into ADRs.
+Required on Full routes, and on Standard routes when a new module or unit is added or boundaries between units change. Write it before the checkpoint and summarize it there; under an owner-approved light variant, write it as a short section of the specification instead. Keep it to what reviewers need; decisions with real alternatives go into ADRs.
 
 ## Scope and context
 

@@ -45,6 +45,6 @@ Acceptance plan hash: `<hash carried by the latest acceptance plan commit messag
 ## Definition of done
 
 - Acceptance criteria have implementation and verification evidence.
-- Relevant verified commands pass, or failures are documented.
+- The full checks (the project map's Full checks line) pass on the pushed commit, or each one is reported `not run` with the reason.
 - The diff contains no unrelated changes.
 - Remaining risk and unrun checks are recorded.
