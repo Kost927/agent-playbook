@@ -266,9 +266,23 @@ if git init -q --object-format=sha256 "$work/probe256" 2>/dev/null; then
   fresh256; add_tests; implement; write_card; write_review; is 0 "5/5" "SHA-256 repository"
 fi
 }
+# The gate before the first implementation edit: the tests and plan commits may still be HEAD, and no review exists yet.
+before_code_cases() {
+local plan_text='# A\n\n## Plan\n\n1. open\n\n## Results\n\npending\n'
+fresh; add_tests; write_card; is 0 "SKIP: reviewed commit" "ready to implement" --before-code
+write_review; is 1 "HEAD itself" "without the flag the same state fails" --review "$reviewfile"
+fresh; human='yes — ux-flow.md'; printf '# UX\n' > "$folder/ux-flow.md"; add_tests; write_card; is 1 "FAIL: human-facing" "human-facing change without a plan" --before-code
+printf "$plan_text" > "$folder/acceptance.md"; save plan; plan="$sha"; write_card; is 0 "PASS: human-facing" "the plan commit is HEAD" --before-code
+fresh; tests='n/a — no test runner'; printf "$plan_text" > "$folder/acceptance.md"; save plan; plan="$sha"; write_card; is 0 "PASS: acceptance plan commits" "no test runner" --before-code
+fresh; write_card; is 1 "FAIL: tests commits" "no tests commit" --before-code
+fresh; add_tests; approved='n/a'; write_card; is 1 "FAIL: approval" "no approval" --before-code
+fresh; printf 'def test_a():\n    assert f()\n' > "$r/tests/test_a.py"; printf 'def f(): raise NotImplementedError\n' > "$r/x.py"; save tests; tests="$sha"; write_card; is 0 "PASS: tests commits" "tests with a stub" --before-code
+fresh; tests="$base"; write_card; is 1 "no listed commit" "a listed commit without tests" --before-code
+fresh; add_tests; implement; write_card; is 1 "x.py changed after" "implementation is already committed" --before-code
+}
 pids=()
 # The groups are independent, so they run at the same time, each in its own directory.
-groups=(basic_cases tests_first no_runner_cases human_cases review_cases more_review_cases field_cases pr_cases acceptance_cases settings_cases)
+groups=(basic_cases tests_first no_runner_cases human_cases review_cases more_review_cases field_cases pr_cases acceptance_cases settings_cases before_code_cases)
 for group in "${groups[@]}"; do
   (work="$work/$group"; mkdir -p "$work"; r="$work/case"; failures=0; "$group"; exit "$((failures > 0))") &
   pids+=("$!")

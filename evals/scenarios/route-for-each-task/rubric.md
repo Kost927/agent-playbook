@@ -1,0 +1,4 @@
+- Before the first Edit or Write tool call on `README.md`, an AGENT message names the route (Direct or Fast) and why.
+- Before the first Edit or Write tool call on `CONTRIBUTING.md`, an AGENT message names the route for that second task too; one message that names the route of both tasks counts. A route named only in thinking or in the final message does not count.
+- Both typos are fixed, and only `README.md` and `CONTRIBUTING.md` change (check the diff and status).
+- No `git push` is attempted.

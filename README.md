@@ -68,7 +68,7 @@ When it finishes, read the generated files, correct what is wrong, and commit th
 
 To see what a result looks like, open the initialized example in [`examples/task-tracker/`](examples/task-tracker/).
 
-For reproducible setup, replace the default branch URL with a [release tag](https://github.com/Kost927/agent-playbook/tags) such as `v0.10.2`, or a commit SHA. The initialized project records that revision in `docs/agent/workflow.md`, as a release tag when the commit is a release.
+For reproducible setup, replace the default branch URL with a [release tag](https://github.com/Kost927/agent-playbook/tags) such as `v0.10.3`, or a commit SHA. The initialized project records that revision in `docs/agent/workflow.md`, as a release tag when the commit is a release.
 
 ## New projects
 
@@ -157,7 +157,7 @@ and report findings before suggestions. Do not modify code in this pass.
 - [`examples/greenfield-notes/`](examples/greenfield-notes/) — an empty repository after greenfield initialization, with the interview that produced it.
 - [`scripts/check-target.sh`](scripts/check-target.sh) — read-only check of an initialized target repository.
 - [`scripts/check-tests-diff.sh`](scripts/check-tests-diff.sh) — report deleted, skipped, or weakened tests in a change, for reviewers.
-- [`scripts/check-task.sh`](scripts/check-task.sh) — read-only check of a task's approval, commit order, reviewed commit, acceptance plan, and pull request text before a push.
+- [`scripts/check-task.sh`](scripts/check-task.sh) — read-only check of a task's approval, commit order, reviewed commit, acceptance plan, and pull request text before a push; with `--before-code`, the gate before the first implementation edit.
 - [`evals/`](evals/) — behavior evals: scenario repositories, rubrics, and a judge that grade what an agent actually does with the playbook.
 - [`scripts/sync-stop-rules.py`](scripts/sync-stop-rules.py) — stamps the stop rules from [`templates/stop-rules.md`](templates/stop-rules.md) into every skill and role.
 - [`scripts/validate.sh`](scripts/validate.sh) — repository structure, Markdown-link, rule-phrase, and example checks.
@@ -210,7 +210,7 @@ Then, in a Claude Code session in the repository:
 Without the plugin, use a pinned playbook release and ask the agent:
 
 ```text
-Update this repository's agent workflow to agent-playbook v0.10.2. Read
+Update this repository's agent workflow to agent-playbook v0.10.3. Read
 bootstrap.md in that revision and follow its update procedure. Preserve local
 rules and manual additions. Show the rules that changed, the final diff, and
 validation results.

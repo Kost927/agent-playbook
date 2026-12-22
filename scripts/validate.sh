@@ -242,9 +242,9 @@ check_rules = {
     "roles/reviewer.md": ["outside the repository directory"],
 }
 chat_rules = {
-    "templates/local-workflow.md": ["in full in the chat", "propose its title", "check the hosting tool", "Full checks line", "pre-push hook", "state the route", "before the tests commit exists", "re-run the affected Plan steps", "Commits added after review", "counts as a fresh session", "checkpoint summary comes before"],
-    "workflow.md": ["in full in the chat", "propose its title", "check the hosting tool", "Full checks line", "pre-push hook", "state the route", "before the tests commit exists", "re-run the affected Plan steps", "Commits added after review", "counts as a fresh session", "checkpoint summary comes before"],
-    "templates/skills/execute-task-workflow/SKILL.md": ["in full in the chat", "state the route", "Full checks line", "architecture.md", "playbook clone once"],
+    "templates/local-workflow.md": ["--before-code", "a follow-up in the same session", "only when the approval request said so", "open the pull request in one question", "in full in the chat", "propose its title", "check the hosting tool", "Full checks line", "pre-push hook", "state the route", "before the tests commit exists", "re-run the affected Plan steps", "Commits added after review", "counts as a fresh session", "checkpoint summary comes before"],
+    "workflow.md": ["--before-code", "a follow-up in the same session", "only when the approval request said so", "open the pull request in one question", "in full in the chat", "propose its title", "check the hosting tool", "Full checks line", "pre-push hook", "state the route", "before the tests commit exists", "re-run the affected Plan steps", "Commits added after review", "counts as a fresh session", "checkpoint summary comes before"],
+    "templates/skills/execute-task-workflow/SKILL.md": ["--before-code", "a follow-up in the same session", "only when the approval request said so", "open the pull request in one question", "in full in the chat", "state the route", "Full checks line", "architecture.md", "playbook clone once"],
     "templates/skills/review-task/SKILL.md": ["Full checks line", "commits added after review"],
     "roles/reviewer.md": ["Full checks line"],
     "roles/implementer.md": ["Full checks line", "before the tests commit exists"],
@@ -264,7 +264,7 @@ merge_rules = {
     "audit.md": ["Lint scans task artifacts"],
 }
 v010_rules = {
-    "templates/agents-entry.md": ["write the route and why in the chat before the first edit", "a route named only there was not stated"],
+    "templates/agents-entry.md": ["write the route and why in the chat before the first edit", "a route named only there was not stated", "a follow-up task in the same session", "load the `execute-task-workflow` skill before the checkpoint"],
     "templates/local-workflow.md": ["stop reading here", "the human cannot see your thinking", "Base: <branch>", "review-report.md", "roles/implementer.md", "Accepted without review:", "new `Reviewed commit: <sha>` line", "git stash push", "git add <paths>", "When the owner does not let agents commit", "Fix the cause of every FAIL"],
     "workflow.md": ["Base: <branch>", "Accepted without review:", "git stash push", "When the owner does not let agents commit", "scaffolding task"],
     "bootstrap.md": ["**Formatters.**", "prettier-ignore-start", "list the skill copies in `.prettierignore`", "Differences that only a formatter made", "replacing the block would delete it", "## Local additions"],
@@ -281,8 +281,8 @@ v07_rules = {
     "README.md": ["~/.cursor/plugins/local/agent-playbook"],
 }
 # Keep rule files from growing and repeating themselves.
-word_budgets = {"workflow.md": 5700, "templates/local-workflow.md": 4100, "bootstrap.md": 3175, "onboarding.md": 1240, "audit.md": 1280, "integrations.md": 1680, "greenfield.md": 800}
-word_budgets.update({str(p.relative_to(root)): 1350 for p in root.glob("templates/skills/*/SKILL.md")})
+word_budgets = {"workflow.md": 5760, "templates/local-workflow.md": 4160, "bootstrap.md": 3175, "onboarding.md": 1240, "audit.md": 1280, "integrations.md": 1680, "greenfield.md": 800}
+word_budgets.update({str(p.relative_to(root)): 1390 for p in root.glob("templates/skills/*/SKILL.md")})
 word_budgets.update({str(p.relative_to(root)): 930 for p in root.glob("roles/*.md")})
 for rule_file, budget in word_budgets.items():
     words = len((root / rule_file).read_text(encoding="utf-8").split())

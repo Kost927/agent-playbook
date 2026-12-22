@@ -1,14 +1,17 @@
 #!/usr/bin/env bash
-# Check a task's process evidence before asking to push. Never writes, and runs nothing the target configures.
+# Check a task's process evidence before the first implementation edit and before asking to push. Never writes, and runs nothing the target configures.
 #
 # Usage: scripts/check-task.sh [--repo <dir>] [--base <ref>] --card <task card> [--review <review report>]
 #                              [--pr <pull request text>] [--acceptance <acceptance.md>]
+#                              [--before-code]
 #   --repo        target repository (default: current directory)
 #   --base        branch the task started from (default: the card's `Base:`, then origin's default branch, main, or master)
 #   --card        the task card (from the playbook's templates/task.md)
 #   --review      the review report; required on Standard/Full unless the owner accepted HEAD without review
 #   --pr          a file holding the prepared pull request description or squash message
 #   --acceptance  the task's acceptance.md
+#   --before-code  the gate before the first implementation edit: the tests and plan commits may be HEAD, nothing but
+#                 tests and records may follow them, and no review is expected yet
 # Checks, on Standard/Full unless noted:
 #   route                a route is named (every route)
 #   approval             `Approved:` holds a date and the human's quoted reply
@@ -27,7 +30,7 @@
 # Exit codes: 0 every check passed or was skipped, 1 a check failed, 2 usage or internal error.
 set -uo pipefail
 
-usage() { echo "usage: $0 [--repo <dir>] [--base <ref>] --card <file> [--review <file>] [--pr <file>] [--acceptance <file>]" >&2; exit 2; }
+usage() { echo "usage: $0 [--repo <dir>] [--base <ref>] --card <file> [--review <file>] [--pr <file>] [--acceptance <file>] [--before-code]" >&2; exit 2; }
 
 repo="."
 base=""
@@ -35,6 +38,7 @@ card=""
 review=""
 pr=""
 acceptance=""
+before_code=""
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --repo|--base|--card|--review|--pr|--acceptance)
@@ -44,13 +48,14 @@ while [[ $# -gt 0 ]]; do
         --pr) pr="$2" ;; --acceptance) acceptance="$2" ;;
       esac
       shift 2 ;;
-    -h|--help) sed -n '2,31p' "$0"; exit 0 ;;
+    --before-code) before_code=1; shift ;;
+    -h|--help) sed -n '2,30p' "$0"; exit 0 ;;
     *) usage ;;
   esac
 done
 [[ -n "$card" ]] || usage
 
-python3 -X utf8 -I - "$(dirname "$0")" "$repo" "$base" "$card" "$review" "$pr" "$acceptance" <<'PY'
+python3 -X utf8 -I - "$(dirname "$0")" "$repo" "$base" "$card" "$review" "$pr" "$acceptance" "$before_code" <<'PY'
 import functools
 import re
 import subprocess
@@ -61,7 +66,7 @@ sys.dont_write_bytecode = True
 sys.path.insert(0, sys.argv[1])
 from agent_tests import DEFINITION, PROSE, changed_lines, is_test_path
 
-repo, base_ref, card, review, pr, acceptance = sys.argv[2:8]
+repo, base_ref, card, review, pr, acceptance, before_code = sys.argv[2:9]
 pr_template = Path(sys.argv[1]) / ".." / "templates" / "pr-body.md"
 ROUTES = ["direct", "fast", "standard", "full"]
 SHA = r"(?<![0-9a-zA-Z])[0-9a-fA-F]{7,64}(?![0-9a-zA-Z])"
@@ -229,7 +234,7 @@ def commit_problem(shas, carries, what):
     outside = [sha for sha in shas if not is_ancestor(sha)]
     if outside:
         return "not ancestors of HEAD: " + ", ".join(outside)
-    if any(resolve(sha) == head for sha in shas):
+    if not before_code and any(resolve(sha) == head for sha in shas):
         return "HEAD itself is listed: the implementation must come in a later commit"
     good = [sha for sha in shas if carries(sha)]
     if not good:
@@ -239,6 +244,8 @@ def commit_problem(shas, carries, what):
         return "the listed commits are already in the base branch, so they are not this task's"
     first = next(sha for sha in good if all(is_ancestor(sha, other) or not is_ancestor(other, sha) for other in good))
     later = [path for path in paths_between(first) or [] if not is_own(path)]
+    if before_code:
+        return f"{later[0]} changed after {first[:12]}: implementation is already committed" if later else None
     if not later:
         with_it = [path for path in paths_between(base or before_task(first), first) or [] if not is_own(path)]
         if with_it:
@@ -295,7 +302,7 @@ if not heavy:
 else:
     shas = plan_shas if no_runner else shas_in(fields(card_text, "Tests commit"))
     problem = commit_problem(shas, carries_plan if no_runner else carries_tests, "an acceptance plan" if no_runner else "a test")
-    record("FAIL" if problem else "PASS", label, problem or f"{len(shas)} before the implementation")
+    record("FAIL" if problem else "PASS", label, problem or f"{len(shas)} {'ready' if before_code else 'before the implementation'}")
 
 human = re.match(r"[`*\s]*(yes|no)\b(.*)$", field(card_text, "Human-facing change"), re.IGNORECASE)
 if not heavy:
@@ -306,11 +313,11 @@ elif human.group(1).lower() == "no":
     record("PASS", "human-facing change", "no")
 else:
     missing = ux_flow_missing(human.group(2))
-    before = [sha for sha in plan_shas if resolve(sha) and resolve(sha) != head and is_ancestor(sha)]
+    before = [sha for sha in plan_shas if resolve(sha) and (before_code or resolve(sha) != head) and is_ancestor(sha)]
     if missing:
         record("FAIL", "human-facing change", f"the UX flow does not exist: {missing}")
     elif len(before) != len(plan_shas) or not any(carries_plan(sha) for sha in before):
-        record("FAIL", "human-facing change", "a human-facing change needs an acceptance plan commit before HEAD")
+        record("FAIL", "human-facing change", "a human-facing change needs an acceptance plan commit before " + ("the first implementation edit" if before_code else "HEAD"))
     else:
         record("PASS", "human-facing change", "UX flow exists, acceptance plan committed")
 
@@ -343,6 +350,8 @@ else:
         record("FAIL", "reviewed commit", problem)
     elif review:
         record("FAIL", "reviewed commit", "the review report has no `Reviewed commit:` sha")
+    elif before_code:
+        record("SKIP", "reviewed commit", "not expected before the implementation")
     elif heavy:
         record("FAIL", "reviewed commit", "Standard/Full needs --review <review report>")
     else:
