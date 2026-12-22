@@ -4,7 +4,7 @@
 Playbook source: `https://github.com/Kost927/agent-playbook`  
 Playbook revision: `086d9114824b333533e40d440b7a333f217869a7`  
 Last reconciled: `2026-11-21`  
-Update the date only when this file's facts change; the revision always tracks the pinned playbook.
+Update the date only when this file's facts change, playbook rules included; the revision always tracks the pinned playbook.
 
 A reference such as "the playbook's `templates/pr-body.md`" means that path in the Playbook source at the Playbook revision above. Read it there from a read-only clone in a temporary directory outside this repository, using the Playbook source and revision above: for a tag, `git clone --depth 1 --branch <revision> <source> <tmp>`; for a commit SHA (the full 40 characters; resolve a short one first), `git init <tmp>`, `git -C <tmp> fetch --depth 1 <source> <sha>`, and `git -C <tmp> checkout FETCH_HEAD`. An installed agent-playbook plugin of exactly that version (for example under `~/.claude/plugins/cache/agent-playbook/agent-playbook/<version>/`, `~/.codex/plugins/cache/`, or `~/.cursor/plugins/local/agent-playbook/`) may be read instead of a clone. Run its scripts from that clone or copy with this repository's path as `--repo`, and delete a clone afterwards. Do not copy it into this repository unless asked. If it cannot be fetched, ask the human before recording "not run — playbook unavailable"; in a run with no human to ask, record it and flag it in the report.
 

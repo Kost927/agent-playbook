@@ -151,7 +151,7 @@ Report the playbook source and revision, files created or changed, evidence insp
 Use update mode when agent files already record a playbook revision.
 
 1. Read the currently recorded source and revision.
-2. Read the requested new playbook revision and identify process/template differences.
+2. Read the requested new playbook revision and, before editing, identify process/template differences from the recorded one: compare both revisions in one full clone, since a shallow clone of the new tag lacks the old revision.
 3. Re-scan target-repository facts that may have changed since initialization, and rerun the audit from [`audit.md`](audit.md) with the recorded user-level permission; report only findings not already decided.
 4. Re-check every `planned` entry; mark it `verified` with evidence, or keep or correct it and report it as a discrepancy. Do not silently delete it. Re-check `proposed` ADRs and report any still awaiting human confirmation.
 5. Update only marked managed sections and factual sections whose evidence changed. Add rows and lines the current project-map template has and the map lacks (for example targeted checks, Full checks, and Hooks that run checks), from repository evidence.

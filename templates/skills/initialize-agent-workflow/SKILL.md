@@ -18,7 +18,7 @@ Initialize the current target repository from the Agent Playbook without changin
 
 ## Source
 
-Use the playbook source and revision supplied by the user. If the target repository already records a source and revision in `docs/agent/workflow.md`, use those for update mode. Otherwise ask for the source only when it cannot be discovered from the invocation context.
+Use the playbook source and revision supplied by the user. If the target repository already records a source and revision in `docs/agent/workflow.md`, use update mode: the recorded revision is the old one, and the revision the user names is the new one; without a named one, keep the recorded revision. Otherwise ask for the source only when it cannot be discovered from the invocation context.
 
 Read the source playbook's `bootstrap.md` in full and follow it as the authoritative procedure. Read `integrations.md` only when external workflow tooling is detected or requested. Read `greenfield.md` when the repository is greenfield.
 
