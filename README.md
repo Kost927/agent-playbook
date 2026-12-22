@@ -193,7 +193,7 @@ With the Claude Code plugin, update the plugin, then the repository:
 Without the plugin, use a pinned playbook release and ask the agent:
 
 ```text
-Update this repository's agent workflow to agent-playbook v0.7.0. Read
+Update this repository's agent workflow to agent-playbook v0.8.0. Read
 bootstrap.md in that revision and follow its update procedure. Preserve local
 rules and manual additions. Show the rules that changed, the final diff, and
 validation results.

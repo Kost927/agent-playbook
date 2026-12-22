@@ -1,7 +1,7 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "agent-playbook",
-  "version": "0.7.0",
+  "version": "0.8.0",
   "description": "Initialize and update a repository's agent workflow: risk-based routes, tests first, acceptance checks, and independent review.",
   "author": {
     "name": "Kost927",
