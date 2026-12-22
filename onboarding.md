@@ -26,7 +26,7 @@ Ask as described in *How to ask* in the playbook's `workflow.md`: one decision p
 Order:
 
 1. One short message saying what discovery and the audit found and how many decisions follow.
-2. Each `Setup audit` finding from [`audit.md`](audit.md) (`A1`, `A2`, …) as its own question: the evidence in the context line, and keep, remove, rename, merge, or a primary owner as options.
+2. Each `Setup audit` finding from [`audit.md`](audit.md) (`A1`, `A2`, …) that this run does not fix anyway (it adds a missing `CLAUDE.md` import) as its own question: the evidence in the context line, and keep, fix, remove, rename, merge, or a primary owner as options.
 3. The questions above that are still open, in order; skip any that an earlier answer made moot (no staging means no question about using it).
 4. Tool recommendations: one multiple-choice question with one option per tool and its reason (nothing selected means none); with a single tool, a yes/no question; with more than four, one question per need.
 

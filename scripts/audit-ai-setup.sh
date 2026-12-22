@@ -22,13 +22,14 @@ fi
 
 target_root="$(cd "$1" && pwd)"
 
-python3 -I - "$target_root" "$global" <<'PY'
+python3 -X utf8 -I - "$target_root" "$global" <<'PY'
 import json
 import os
 import re
 import shlex
 import sys
 from pathlib import Path
+from urllib.parse import unquote
 
 try:
     import tomllib
@@ -41,16 +42,13 @@ SKIPPED_DIRS = {".git", "node_modules", "vendor", "third_party", ".venv", "venv"
 SKILL_ROOTS = {".agents", ".claude", ".cursor", ".codex"}
 INSTRUCTION_NAMES = {"AGENTS.md", "CLAUDE.md", "GEMINI.md", ".cursorrules", ".windsurfrules", ".clinerules"}
 MARKERS = {".specify/": "Spec Kit", "openspec/": "OpenSpec", ".planning/": "GSD", "docs/superpowers/": "Superpowers"}
-SECRET_KEY = re.compile(r"TOKEN|KEY|SECRET|PASSWORD|AUTH")
-# ${NAME}, ${env:NAME}, or $NAME; a default such as ${NAME:-value} is a literal value.
-REFERENCE = re.compile(r"\$\{(?![^}]*:?-[^}])[^}]+\}|\$[A-Za-z_][A-Za-z0-9_]*")
-SECRET_NAME = re.compile(r"(^|[-_.])(ACCESS[-_]?TOKEN|TOKEN|API[-_]?KEY|APIKEY|KEY|SECRET|PASSWORD|AUTH|AUTHORIZATION|BEARER)$")
-LINK = re.compile(r"(?<!!)\[[^\]]*\]\(([^)\s]+)[^)]*\)")
+LINK = re.compile(r"(?<!!)\[[^\]]*\]\((<[^>]+>|[^)\s]+)[^)]*\)")
 ERRORS = (OSError, ValueError, TypeError, AttributeError, UnicodeError, RecursionError)
 
 
 def clean(text):
-    return re.sub(r"[\t\r\n\x00-\x1f]+", " ", str(text)).strip()
+    text = str(text).encode("utf-8", "replace").decode("utf-8")  # a lone surrogate cannot be printed
+    return re.sub(r"[\t\r\n\x00-\x1f]+", " ", text).strip()
 
 
 def add(level, kind, location, detail=""):
@@ -75,7 +73,7 @@ def rel(path):
 
 def read(path, label):
     try:
-        return path.read_text(encoding="utf-8", errors="replace")
+        return path.read_text(encoding="utf-8-sig", errors="replace")
     except ERRORS as error:
         unreadable(label, error)
         return None
@@ -223,7 +221,8 @@ for claude in [p for p in instruction_files if p.name == "CLAUDE.md"]:
 # Broken relative links in instruction files and repository skills.
 for path, text in sorted(texts.items()):
     for line in outside_fences(text):
-        for href in LINK.findall(line):
+        for href in LINK.findall(re.sub(r"(`+)(?:(?!\1).)+?\1", "", line)):
+            href = unquote(href.strip("<>"))
             if re.match(r"^[a-z][a-z0-9+.-]*:", href, re.I) or href.startswith("#"):
                 continue
             local = href.split("#", 1)[0].split("?", 1)[0]
@@ -231,7 +230,7 @@ for path, text in sorted(texts.items()):
             if not destination.exists():
                 add("warning", "broken-reference", rel(path), local)
 
-# MCP servers: name -> list of (location label, definition key, env dict).
+# MCP servers: name -> list of (location label, definition key).
 servers = {}
 
 
@@ -239,40 +238,137 @@ def definition_key(server):
     return json.dumps([server.get("command") or server.get("url"), as_list(server.get("args"))], sort_keys=True, default=str)
 
 
-def argument_secrets(server):
-    """Yield (name, value) for secrets passed as arguments or in the URL."""
-    args = [a for a in as_list(server.get("args")) if isinstance(a, str)]
-    for index, arg in enumerate(args):
-        flag, separator, value = arg.partition("=")
-        header = re.match(r"^([A-Za-z][\w-]*):\s*(\S.*)$", arg)
-        if header:
-            yield header.group(1), header.group(2)
-        elif separator:
-            yield flag.lstrip("-"), value
-        elif arg.startswith("-") and index + 1 < len(args) and not args[index + 1].startswith("-"):
-            yield flag.lstrip("-"), args[index + 1]
-    url = server.get("url")
-    if isinstance(url, str):
-        yield from re.findall(r"[?&]([\w.-]+)=([^&#]+)", url)
-        for password in re.findall(r"^[a-z][a-z0-9+.-]*://[^/@:\s]*:([^/@\s]+)@", url, re.I):
-            yield "url password", password
+# ---- Literal secrets. A finding names the setting, never any part of its value.
+SECRET_WORD = re.compile(r"KEYS?|PASS|PWD|PAT|CREDENTIALS?|O?AUTH|AUTHORIZATION|BEARER|COOKIE|DSN|\w*(TOKENS?|APIKEYS?|SECRETS?|PASSWORDS?|PASSWD|PASSPHRASE)")
+# A last word that says the setting describes a secret rather than holds one.
+DESCRIBES = set("PATH FILE DIR URL URI ENDPOINT HOST NAME VAR ENV ENABLED DISABLED REQUIRED TYPE MODE METHOD SCHEME PROVIDER LIMIT TTL EXPIRY LENGTH COUNT SIZE".split())
+WORDS_OF_CHOICE = {"", "true", "false", "none", "yes", "no", "on", "off", "oauth", "basic", "bearer", "required", "optional"}
+SCHEME = re.compile(r"^\s*(Bearer|Basic|Token|ApiKey|Digest)\b", re.I)
+SAFE_NAME = re.compile(r"-{0,2}[A-Za-z_][\w.-]{0,60}")
+URL = re.compile(r"[a-z][a-z0-9+.-]*://[^\s\"'<>]+", re.I)
+REF = "\0"  # stands for a reference to a variable or a command's output
+
+
+def without_references(text):
+    """Replace ${NAME}, ${env:NAME}, ${input:id}, $NAME, $(command) with REF; a default such as ${NAME:-value} is literal."""
+    def braces(match):
+        default = re.match(r"(?:env:)?[A-Za-z_]\w*:?-(.*)$", match.group(1), re.S)
+        return default.group(1) or REF if default else REF
+    text = re.sub(r"\$\{([^{}]*)\}", braces, text)
+    text = re.sub(r"\$\([^()]*\)|`[^`]*`", REF, text)
+    return re.sub(r"\$[A-Za-z_]\w*", REF, text)
+
+
+def is_secret_name(name):
+    words = [w for w in re.split(r"[^A-Z0-9]+", re.sub(r"([a-z0-9])([A-Z])", r"\1_\2", name).upper()) if w]
+    if not words or words == ["PWD"] or words[-1] in DESCRIBES:
+        return False
+    return any(SECRET_WORD.fullmatch(word) for word in words)
+
+
+def is_literal(name, value):
+    """Whether anything but references is left in the value; expects references already replaced."""
+    if value.strip().lower() in WORDS_OF_CHOICE or (re.search(r"tokens$", name, re.I) and value.strip().isdigit()):
+        return False
+    if re.search(r"dsn$", name, re.I) and "://" in value:
+        user = re.search(r"://([^/@\s]*)@", value)
+        return bool(user and re.search(r"\w", user.group(1)))
+    rest = re.sub(rf"[\w.-]+=(?={REF})", "", SCHEME.sub("", value))  # "session=${SESSION}"
+    return bool(re.search(r"\w", rest))
+
+
+def url_secrets(text):
+    for url in URL.findall(text):
+        user = re.match(r"[^:]+://[^/?#:@\s]*:([^/\s]*)@", url)
+        if user and re.search(r"\w", user.group(1)):
+            yield "url password"
+        for name, value in re.findall(r"[?&;]([\w.-]+)=([^&#\s]*)", url):
+            if is_secret_name(name) and is_literal(name, value):
+                yield name
+
+
+def token_secrets(tokens, depth=0):
+    """Names of secrets among command-line words: --flag value, --flag=value, NAME=value, Header: value, user:password."""
+    for index, token in enumerate(tokens):
+        following = tokens[index + 1] if index + 1 < len(tokens) else ""
+        yield from url_secrets(token)
+        header = re.match(r"([A-Za-z][\w-]*):\s*(?!//)(\S.*)$", token, re.S)
+        name, separator, value = token.partition("=")
+        if header and is_secret_name(header.group(1)):
+            if is_literal(header.group(1), header.group(2)):
+                yield header.group(1)
+        elif separator and SAFE_NAME.fullmatch(name):
+            if is_secret_name(name) and is_literal(name, value):
+                yield name.lstrip("-")
+            elif depth < 3:
+                yield from token_secrets([value], depth + 1)
+        elif re.search(r"\s", token) and depth < 3:
+            yield from token_secrets(shell_words(token), depth + 1)
+        elif token in ("-u", "--user", "--proxy-user"):
+            password = re.match(r"[^:\s]*:(.+)$", following)
+            if password and re.search(r"\w", password.group(1)) and not password.group(1).isdigit():
+                yield "user password"
+        elif re.fullmatch(r"--?[A-Za-z][\w.-]*", token) and is_secret_name(token) and following and not following.startswith("-") and is_literal(token, following):
+            yield token.lstrip("-")
+
+
+def shell_words(text):
+    try:
+        lexer = shlex.shlex(text, posix=True, punctuation_chars=";|&()")
+        lexer.whitespace_split = True
+        lexer.commenters = ""
+        return list(lexer)
+    except ValueError:
+        return text.split()
+
+
+def setting_secrets(settings):
+    """Names of secrets in env, headers, auth, and other settings, at any depth."""
+    for key, value in settings.items():
+        if key == "env_http_headers":  # maps a header to the name of a variable
+            continue
+        if isinstance(value, dict):
+            yield from setting_secrets(value)
+        elif isinstance(value, str):
+            value = without_references(value)
+            yield from url_secrets(value)
+            if is_secret_name(str(key)) and is_literal(str(key), value):
+                yield str(key)
+
+
+def server_secrets(server):
+    command = server.get("command")
+    words = shell_words(without_references(command)) if isinstance(command, str) else []
+    args = [without_references(a) for a in as_list(command) + as_list(server.get("args")) if isinstance(a, str)]
+    for name in token_secrets(words + args):
+        yield f"{name} (argument or URL)"
+    yield from setting_secrets({k: v for k, v in server.items() if k != "command"})
+
+
+def report_secrets(location, label, names):
+    for name in set(names):
+        bare = name.replace(" (argument or URL)", "")
+        shown = name if SAFE_NAME.fullmatch(bare) or bare in ("url password", "user password") else "a setting"
+        add("warning", "mcp-literal-secret", location, f"{label}: {shown} holds a literal value")
 
 
 def add_server(name, server, label):
-    env = {**as_dict(server.get("env")), **as_dict(server.get("headers")), **as_dict(server.get("http_headers"))}
-    if isinstance(server.get("bearer_token"), str):
-        env["bearer_token"] = server["bearer_token"]
-    for key, value in argument_secrets(server):
-        if key == "url password" or SECRET_NAME.search(key.upper()):
-            env.setdefault(f"{key} (argument or URL)", value)
-    servers.setdefault(str(name), []).append((label, definition_key(server), env))
+    report_secrets(f"mcp:{name}", label, server_secrets(server))
+    servers.setdefault(str(name), []).append((label, definition_key(server)))
 
 
-def read_json_mcp(path, label, jsonc=False):
-    data = load_json(path, label, jsonc, level="warning")
-    for name, server in sorted(as_dict(as_dict(data).get("mcpServers")).items()):
+def add_servers(table, label):
+    for name, server in sorted(as_dict(table).items()):
         if isinstance(server, dict):
             add_server(name, server, label)
+
+
+def read_json_mcp(path, label, jsonc=False, key="mcpServers"):
+    add_servers(as_dict(load_json(path, label, jsonc, level="warning")).get(key), label)
+
+
+def read_vscode_mcp(path, label):
+    read_json_mcp(path, label, jsonc=True, key="servers")
 
 
 def read_jsonc_mcp(path, label):
@@ -282,17 +378,22 @@ def read_jsonc_mcp(path, label):
 def toml_value(text):
     """Parse one TOML value (string, literal string, array, inline table, scalar); return (value, rest)."""
     text = text.lstrip()
-    for quote in ('"""', "'''"):
-        if text.startswith(quote):
-            end = text.find(quote, 3)
-            if end < 0:
-                raise ValueError("unterminated multi-line string")
-            return text[3:end], text[end + 3:]
+    if text.startswith('"""'):
+        match = re.match(r'"""((?:[^\\]|\\.)*?)"""', text, re.S)
+        if not match:
+            raise ValueError("unterminated multi-line string")
+        return match.group(1), text[match.end():]
+    if text.startswith("'''"):
+        end = text.find("'''", 3)
+        if end < 0:
+            raise ValueError("unterminated multi-line string")
+        return text[3:end], text[end + 3:]
     if text.startswith('"'):
         match = re.match(r'"((?:[^"\\]|\\.)*)"', text)
         if not match:
             raise ValueError("unterminated string")
-        return json.loads(match.group(0)), text[match.end():]
+        value = re.sub(r"\\U([0-9a-fA-F]{8})", lambda m: json.dumps(chr(int(m.group(1), 16)))[1:-1], match.group(0))
+        return json.loads(value), text[match.end():]
     if text.startswith("'"):
         end = text.find("'", 1)
         if end < 0:
@@ -385,9 +486,7 @@ def read_toml_mcp(path, label):
     except ERRORS as error:
         unreadable(label, error, "warning")
         return
-    for name, server in sorted(as_dict(parsed.get("mcp_servers")).items()):
-        if isinstance(server, dict):
-            add_server(name, server, label)
+    add_servers(parsed.get("mcp_servers"), label)
 
 
 def hook_program(command):
@@ -397,14 +496,17 @@ def hook_program(command):
     except ValueError:
         return "?"
     while words and re.match(r"^\w+=", words[0]):
-        if "$(" in words[0] or "`" in words[0]:
+        if re.search(r"[$`(]", words[0]):  # the value may span several words
             return "?"
         words.pop(0)
     program = os.path.basename(words[0]) if words else "?"
     return program if re.fullmatch(r"[\w.+@-]+", program) else "?"
 
 
-for name, reader in ((".mcp.json", read_json_mcp), (".cursor/mcp.json", read_jsonc_mcp), (".codex/config.toml", read_toml_mcp)):
+for directory, _, files in walk(target):
+    if ".mcp.json" in files:
+        read_json_mcp(directory / ".mcp.json", rel(directory / ".mcp.json"))
+for name, reader in ((".cursor/mcp.json", read_jsonc_mcp), (".vscode/mcp.json", read_vscode_mcp), (".codex/config.toml", read_toml_mcp)):
     path = target / name
     if path.exists() or path.is_symlink():
         reader(path, name)
@@ -415,6 +517,7 @@ for name in (".claude/settings.json", ".claude/settings.local.json"):
     if not path.exists():
         continue
     settings = as_dict(load_json(path, name))
+    report_secrets("settings:env", name, setting_secrets(as_dict(settings.get("env"))))
     for event, entries in sorted(as_dict(settings.get("hooks")).items()):
         for entry in as_list(entries):
             for hook in as_list(as_dict(entry).get("hooks")):
@@ -445,7 +548,7 @@ def git_ignores(relative):
 
 try:
     if git_ignores("docs/agent/audit-probe.md"):
-        add("warning", "agent-docs-ignored", "docs/agent/", "git ignores new files in docs/agent/; re-include it (for example `docs/*` then `!docs/agent/` when docs/ itself is ignored)")
+        add("warning", "agent-docs-ignored", "docs/agent/", "git ignores new files in docs/agent/; re-include it (when docs/ itself is ignored: `docs/*`, then `!docs/agent/` and `!docs/adr/`), then run the audit again")
     elif git_ignores("docs/agent/tasks/audit-probe.md"):
         add("warning", "agent-tasks-ignored", "docs/agent/tasks/", "git ignores task folders, so the tests and acceptance plan commits cannot include task artifacts; re-include them or record where those artifacts go")
 except FileNotFoundError:
@@ -488,6 +591,12 @@ if use_global:
     for relative, reader, label in ((".cursor/mcp.json", read_jsonc_mcp, "user-level:cursor-mcp"), (".codex/config.toml", read_toml_mcp, "user-level:codex-mcp")):
         if (home / relative).exists():
             reader(home / relative, label)
+    if (home / ".claude.json").exists():
+        state = as_dict(load_json(home / ".claude.json", "user-level:claude-mcp"))
+        add_servers(state.get("mcpServers"), "user-level:claude-mcp")
+        for project, data in as_dict(state.get("projects")).items():
+            if Path(project) in (target, target.resolve()):
+                add_servers(as_dict(data).get("mcpServers"), "user-level:claude-mcp (this project)")
 
 # Cross-location comparisons.
 for name, copies in sorted(skills.items()):
@@ -504,13 +613,9 @@ for name, copies in sorted(skills.items()):
         add("info", "skill-mirror", f"skill:{name}", places)
 
 for name, entries in sorted(servers.items()):
-    for label, _, env in entries:
-        for key, value in sorted(env.items()):
-            if SECRET_KEY.search(str(key).upper()) and isinstance(value, str) and value.strip() and not REFERENCE.search(value):
-                add("warning", "mcp-literal-secret", f"mcp:{name}", f"{label}: {key} holds a literal value")
     if len(entries) > 1:
-        places = ", ".join(sorted(label for label, _, _ in entries))
-        level = "info" if len({definition for _, definition, _ in entries}) == 1 else "warning"
+        places = ", ".join(sorted(label for label, _ in entries))
+        level = "info" if len({definition for _, definition in entries}) == 1 else "warning"
         add(level, "mcp-duplicate", f"mcp:{name}", places)
 
 

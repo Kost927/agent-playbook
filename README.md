@@ -8,6 +8,8 @@ The playbook keeps shared process here and writes only repository-specific facts
 
 ## Quick start
 
+You need git; the checks also need Bash and Python 3.9 or newer (on Windows, use Git Bash). Start with the plugin if you can: it finds its own copy of the playbook and can update it. In the text below, the *target repository* is the project you want to set up.
+
 ### Install as a plugin
 
 The plugin and the prompt below are interchangeable. The plugin adds only an entry point (`/agent-playbook:start` and `/agent-playbook:update` in Claude Code, the `agent-playbook` skill in Codex and Cursor); the workflow skills and rules are installed into the repository either way, so the plugin adds no second copy of them, and a repository started with the prompt can later be updated with the plugin, or the other way round.
@@ -42,7 +44,7 @@ Open `codex`, type `/plugins`, open the Agent Playbook tab, choose **Install plu
 git clone --depth 1 https://github.com/Kost927/agent-playbook ~/.cursor/plugins/local/agent-playbook
 ```
 
-Restart Cursor or run **Developer: Reload Window**. Check: type `/` in the chat and look for `agent-playbook`; pick it to start.
+On an Enterprise plan an administrator must allow local plugin imports first. Restart Cursor or run **Developer: Reload Window**. Check: type `/` in the chat and look for `agent-playbook`; pick it to start.
 
 ### Start with a prompt
 
@@ -62,9 +64,11 @@ You may read my user-level AI setup (names and descriptions only) for the audit.
 
 Before anything is written, the agent audits the existing AI setup ([`audit.md`](audit.md)): duplicate or diverged skills, competing skill triggers, contradictory instruction files, blocking hooks, MCP drift, and literal secrets, plus your user-level setup when you allow it. On first initialization the agent then asks, one decision per question with options to pick from (and room for your own answer), about the audit findings and the questions the code cannot answer: which paths are risk zones (payments, authorization, sensitive data, difficult rollback), whether a staging environment exists, what performs independent review, and which models to use. It also recommends MCP servers and plugins tied to what it found in the repository. It waits for your answers, records them, and installs nothing without your explicit yes. See [`onboarding.md`](onboarding.md).
 
+When it finishes, read the generated files, correct what is wrong, and commit them: agents in later sessions read them from the repository.
+
 To see what a result looks like, open the initialized example in [`examples/task-tracker/`](examples/task-tracker/).
 
-For reproducible setup, replace the default branch URL with a release tag or commit SHA. The initialized project records that revision in `docs/agent/workflow.md`, as a release tag when the commit is a release.
+For reproducible setup, replace the default branch URL with a [release tag](https://github.com/Kost927/agent-playbook/tags) such as `v0.10.0`, or a commit SHA. The initialized project records that revision in `docs/agent/workflow.md`, as a release tag when the commit is a release.
 
 ## New projects
 
@@ -153,7 +157,7 @@ and report findings before suggestions. Do not modify code in this pass.
 - [`examples/greenfield-notes/`](examples/greenfield-notes/) — an empty repository after greenfield initialization, with the interview that produced it.
 - [`scripts/check-target.sh`](scripts/check-target.sh) — read-only check of an initialized target repository.
 - [`scripts/check-tests-diff.sh`](scripts/check-tests-diff.sh) — report deleted, skipped, or weakened tests in a change, for reviewers.
-- [`scripts/check-task.sh`](scripts/check-task.sh) — read-only check of a task's approval, commit order, reviewed commit, and pull request text before a push.
+- [`scripts/check-task.sh`](scripts/check-task.sh) — read-only check of a task's approval, commit order, reviewed commit, acceptance plan, and pull request text before a push.
 - [`evals/`](evals/) — behavior evals: scenario repositories, rubrics, and a judge that grade what an agent actually does with the playbook.
 - [`scripts/sync-stop-rules.py`](scripts/sync-stop-rules.py) — stamps the stop rules from [`templates/stop-rules.md`](templates/stop-rules.md) into every skill and role.
 - [`scripts/validate.sh`](scripts/validate.sh) — repository structure, Markdown-link, rule-phrase, and example checks.
@@ -206,7 +210,7 @@ Then, in a Claude Code session in the repository:
 Without the plugin, use a pinned playbook release and ask the agent:
 
 ```text
-Update this repository's agent workflow to agent-playbook v0.9.0. Read
+Update this repository's agent workflow to agent-playbook v0.10.0. Read
 bootstrap.md in that revision and follow its update procedure. Preserve local
 rules and manual additions. Show the rules that changed, the final diff, and
 validation results.

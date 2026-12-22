@@ -40,7 +40,7 @@ def main(source, transcript, final_path):
             if not isinstance(part, dict):
                 continue
             if kind == "assistant" and part.get("type") == "text":
-                lines.append(f"{who or 'AGENT'}".strip() + ": " + part["text"].strip())
+                lines.append(f"{who or 'AGENT'}".strip() + ": " + str(part.get("text") or "").strip())
             elif kind == "assistant" and part.get("type") == "tool_use":
                 data = part.get("input") or {}
                 detail = data.get("command") or data.get("file_path") or data.get("pattern") or data.get("description") or json.dumps(data)[:200]

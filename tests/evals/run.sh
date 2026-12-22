@@ -92,6 +92,9 @@ check unknown 2 "unknown scenario"
 directories="$(cat "$work"/*.log | sed -n 's/^results: //p')"
 [[ -z "$(sort <<<"$directories" | uniq -d)" ]] || { echo "evals: two runs shared a results directory" >&2; failures=$((failures + 1)); }
 
+printf '%s\n' '{"type":"assistant","message":{"content":[{"type":"text"}]}}' '{"type":"result","subtype":"success","result":"ok"}' > "$work/s.jsonl"
+python3 -I "$playbook_root/evals/transcript.py" "$work/s.jsonl" "$work/t.txt" "$work/f.txt" || { echo "evals: a text part without text broke the transcript" >&2; failures=$((failures + 1)); }
+
 if (( failures > 0 )); then
   exit 1
 fi

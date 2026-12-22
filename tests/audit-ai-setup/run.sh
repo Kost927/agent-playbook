@@ -41,6 +41,36 @@ skill() {
   printf -- '---\nname: %s\ndescription: d\n---\n%s\n' "$2" "$3" > "$work/t/$1/SKILL.md"
 }
 
+mcp_json() {
+  mkdir -p "$(dirname "$work/t/$1")"
+  printf '{"mcpServers":{"gh":{"command":"npx","args":["a@1"]%s}}}\n' "$2" > "$work/t/$1"
+}
+codex_toml() {
+  mkdir -p "$work/t/.codex"
+  printf '[mcp_servers.gh]\ncommand = "npx"\nargs = ["%s"]\n%s' "$1" "$2" > "$work/t/.codex/config.toml"
+}
+home_skill() {
+  mkdir -p "$work/home/$1"
+  printf -- '---\nname: %s\ndescription: d\n---\n%s\n' "$2" "$3" > "$work/home/$1/SKILL.md"
+}
+plugin() {
+  mkdir -p "$work/home/.claude/plugins" "$work/home/pc/p/skills/review-task"
+  printf '{"enabledPlugins":{"p@m":%s}}\n' "$1" > "$work/home/.claude/settings.json"
+  printf '{"version":2,"plugins":{"p@m":[{"installPath":"%s"}]}}\n' "$work/home/pc/p" > "$work/home/.claude/plugins/installed_plugins.json"
+  printf -- '---\nname: review-task\n---\nplugin\n' > "$work/home/pc/p/skills/review-task/SKILL.md"
+}
+decisions() {
+  mkdir -p "$work/t/docs/agent"
+  printf '# Map\n\n## AI setup audit\n\nUser-level audit: declined (owner, 2026-11-21)\n\n| Kind | Location | Decision | Source |\n| --- | --- | --- | --- |\n| skill-duplicate | %s | %s | owner, 2026-11-21 |\n' "$1" "$2" > "$work/t/docs/agent/integrations.md"
+}
+hook() { mkdir -p "$work/t/.claude"; python3 -I -c 'import json,sys; print(json.dumps({"hooks":{"Stop":[{"hooks":[{"type":"command","command":sys.argv[1]}]}]}}))' "$1" > "$work/t/.claude/settings.json"; run_audit; }
+codex() { mkdir -p "$work/t/.codex"; printf "$1" > "$work/t/.codex/config.toml"; run_audit; expect_no FAKE; expect_no Traceback; }
+json_server() { printf '{"mcpServers": {"gh": %s}}\n' "$1" > "$work/t/.mcp.json"; run_audit; expect_no FAKE; }
+literal() { fresh "literal secret: $1"; json_server "$1"; expect_line warning mcp-literal-secret mcp:gh; expect_no FAKE; }
+no_literal() { fresh "not a secret: $1"; json_server "$1"; expect_no mcp-literal-secret; }
+hook_case() { fresh "hook program: $1"; mkdir -p "$work/t/.claude"; python3 -c 'import json,sys; print(json.dumps({"hooks":{"Stop":[{"hooks":[{"command":sys.argv[1]}]}]}}))' "$1" > "$work/t/.claude/settings.json"; run_audit; expect_no FAKE; expect_line info hooks .claude/settings.json; }
+
+group_1() {
 fresh "empty target"; run_audit; expect_code 0; expect_empty
 
 fresh "mirrored playbook copies"; skill .agents/skills/x x body; skill .claude/skills/x x body
@@ -72,14 +102,6 @@ run_audit; expect_code 1; expect_line warning broken-reference AGENTS.md
 [[ "$(grep -c "broken-reference" <<<"$out")" == 1 ]] || fail "expected exactly one broken-reference"
 grep -qF "missing.md" <<<"$out" || fail "detail should name missing.md"
 
-mcp_json() {
-  mkdir -p "$(dirname "$work/t/$1")"
-  printf '{"mcpServers":{"gh":{"command":"npx","args":["a@1"]%s}}}\n' "$2" > "$work/t/$1"
-}
-codex_toml() {
-  mkdir -p "$work/t/.codex"
-  printf '[mcp_servers.gh]\ncommand = "npx"\nargs = ["%s"]\n%s' "$1" "$2" > "$work/t/.codex/config.toml"
-}
 
 fresh "identical MCP for two agents"; mcp_json .mcp.json ""; codex_toml "a@1" ""
 run_audit; expect_code 0; expect_line info mcp-duplicate mcp:gh
@@ -114,10 +136,6 @@ run_audit; first="$out"; run_audit; [[ "$first" == "$out" ]] || fail "output dif
 
 fresh "unknown option"; run_audit --bogus; expect_code 2
 
-home_skill() {
-  mkdir -p "$work/home/$1"
-  printf -- '---\nname: %s\ndescription: d\n---\n%s\n' "$2" "$3" > "$work/home/$1/SKILL.md"
-}
 
 fresh "user skill ignored without --global"; skill .agents/skills/x x repo; home_skill .claude/skills/x x user
 run_audit; expect_code 0; expect_no skill-shadow
@@ -132,12 +150,6 @@ printf -- '---\nname: x\n---\n<!-- agent-playbook rev a -->\nbody\n' > "$work/t/
 printf -- '---\nname: x\n---\n<!-- agent-playbook rev b -->\nbody\n' > "$work/home/.claude/skills/x/SKILL.md"
 run_audit --global; expect_code 0; expect_line info skill-mirror skill:x
 
-plugin() {
-  mkdir -p "$work/home/.claude/plugins" "$work/home/pc/p/skills/review-task"
-  printf '{"enabledPlugins":{"p@m":%s}}\n' "$1" > "$work/home/.claude/settings.json"
-  printf '{"version":2,"plugins":{"p@m":[{"installPath":"%s"}]}}\n' "$work/home/pc/p" > "$work/home/.claude/plugins/installed_plugins.json"
-  printf -- '---\nname: review-task\n---\nplugin\n' > "$work/home/pc/p/skills/review-task/SKILL.md"
-}
 
 fresh "enabled plugin skill shadows repo skill"; skill .agents/skills/review-task review-task repo; plugin true
 run_audit --global; expect_code 1; expect_line warning skill-shadow skill:review-task
@@ -152,7 +164,9 @@ run_audit --global; expect_code 0; expect_no skill-shadow
 fresh "user MCP drift"; mcp_json .cursor/mcp.json ""; mkdir -p "$work/home/.cursor"
 printf '{"mcpServers":{"gh":{"command":"npx","args":["a@2"]}}}\n' > "$work/home/.cursor/mcp.json"
 run_audit --global; expect_code 1; expect_line warning mcp-duplicate mcp:gh; expect_no "$work/home"
+}
 
+group_2() {
 fresh "user Cursor MCP with comments"; mcp_json .cursor/mcp.json ""; mkdir -p "$work/home/.cursor"
 printf '{\n  // servers\n  "mcpServers": {\n    /* "old": {}, */\n    "gh": {"command": "npx", "args": ["a@2", "http://x//y"],},\n  },\n}\n' > "$work/home/.cursor/mcp.json"
 run_audit --global; expect_no unreadable; expect_line warning mcp-duplicate mcp:gh
@@ -167,10 +181,6 @@ run_audit; expect_line warning unreadable .cursor/mcp.json
 fresh "user superpowers plugin"; mkdir -p "$work/home/.claude"; printf '{"enabledPlugins":{"superpowers@claude-plugins-official":true}}\n' > "$work/home/.claude/settings.json"
 run_audit --global; expect_code 0; expect_line info methodology-tools user-level:claude-plugin:superpowers@claude-plugins-official
 
-decisions() {
-  mkdir -p "$work/t/docs/agent"
-  printf '# Map\n\n## AI setup audit\n\nUser-level audit: declined (owner, 2026-11-21)\n\n| Kind | Location | Decision | Source |\n| --- | --- | --- | --- |\n| skill-duplicate | %s | %s | owner, 2026-11-21 |\n' "$1" "$2" > "$work/t/docs/agent/integrations.md"
-}
 
 fresh "accepted finding"; skill .agents/skills/x x one; skill .claude/skills/x x two; decisions skill:x keep
 run_audit; expect_code 0; expect_line info skill-duplicate skill:x; grep -qF "(accepted)" <<<"$out" || fail "accepted marker"
@@ -271,7 +281,9 @@ run_audit; expect_no agent-docs-ignored
 fresh "maps tracked but directory ignored"; git -C "$work/t" init -q; mkdir -p "$work/t/docs/agent"; printf 'x\n' > "$work/t/docs/agent/workflow.md"
 git -C "$work/t" add docs/agent/workflow.md; printf 'docs/\n' > "$work/t/.gitignore"
 run_audit; expect_line warning agent-docs-ignored docs/agent/
+}
 
+group_3() {
 fresh "target inside a parent repository"; git -C "$work/t" init -q; mkdir -p "$work/t/pkg"; printf 'pkg/docs/\n' > "$work/t/.gitignore"
 if out="$(cd / && HOME="$work/home" "$audit" "$work/t/pkg" 2>&1)"; then code=0; else code=$?; fi
 expect_line warning agent-docs-ignored docs/agent/
@@ -294,7 +306,6 @@ fresh "non-English git locale"; mkdir -p "$work/t/x"
 if out="$(cd / && LC_ALL=de_DE.UTF-8 LANG=de_DE.UTF-8 HOME="$work/home" "$audit" "$work/t/x" 2>&1)"; then code=0; else code=$?; fi
 expect_no "unreadable"
 
-hook() { mkdir -p "$work/t/.claude"; python3 -I -c 'import json,sys; print(json.dumps({"hooks":{"Stop":[{"hooks":[{"type":"command","command":sys.argv[1]}]}]}}))' "$1" > "$work/t/.claude/settings.json"; run_audit; }
 fresh "hook with a leading secret"; hook 'SLACK_TOKEN=FAKE-123 ./notify.sh --x FAKE-123'; expect_no FAKE-123; expect_line info hooks .claude/settings.json; grep -qF 'Stop: notify.sh' <<<"$out" || fail "program name missing"
 fresh "hook with a quoted secret"; hook "TOKEN='FAKE-1 FAKE-2' ./notify.sh"; expect_no FAKE
 fresh "hook with a substitution"; hook 'TOKEN=$( echo FAKE-123 x ) ./notify.sh'; expect_no FAKE
@@ -302,7 +313,6 @@ fresh "hook with a broken quote"; hook "TOKEN='FAKE-123 ./notify.sh"; expect_no 
 
 for no_tomllib in "" 1; do
   export AUDIT_NO_TOMLLIB="$no_tomllib"
-  codex() { mkdir -p "$work/t/.codex"; printf "$1" > "$work/t/.codex/config.toml"; run_audit; expect_no FAKE; expect_no Traceback; }
   fresh "Codex http_headers table (no tomllib: '$no_tomllib')"; codex '[mcp_servers.gh]\nurl = "https://x"\n[mcp_servers.gh.http_headers]\nAuthorization = "Bearer FAKE"\n'; expect_line warning mcp-literal-secret mcp:gh
   fresh "Codex inline http_headers (no tomllib: '$no_tomllib')"; codex '[mcp_servers.gh]\nhttp_headers = { Authorization = "Bearer FAKE" }\n'; expect_line warning mcp-literal-secret mcp:gh
   fresh "Codex dotted env key (no tomllib: '$no_tomllib')"; codex '[mcp_servers.gh]\ncommand = "x"\nenv.API_KEY = "FAKE"\n'; expect_line warning mcp-literal-secret mcp:gh
@@ -311,7 +321,6 @@ for no_tomllib in "" 1; do
 done
 unset AUDIT_NO_TOMLLIB
 
-json_server() { printf '{"mcpServers": {"gh": %s}}\n' "$1" > "$work/t/.mcp.json"; run_audit; expect_no FAKE; }
 fresh "secret after a flag"; json_server '{"command":"x","args":["--api-key","sk-FAKE"]}'; expect_line warning mcp-literal-secret mcp:gh
 fresh "secret in a flag assignment"; json_server '{"command":"docker","args":["-e","GITHUB_TOKEN=FAKE"]}'; expect_line warning mcp-literal-secret mcp:gh
 fresh "secret in a header argument"; json_server '{"command":"npx","args":["mcp-remote","--header","Authorization: Bearer FAKE"]}'; expect_line warning mcp-literal-secret mcp:gh
@@ -319,6 +328,73 @@ fresh "secret in a URL"; json_server '{"url":"https://x/mcp?api_key=FAKE"}'; exp
 fresh "secret as a default value"; json_server '{"command":"x","env":{"API_KEY":"${API_KEY:-sk-FAKE}"}}'; expect_line warning mcp-literal-secret mcp:gh
 fresh "references are fine"; json_server '{"command":"x","args":["--api-key","${API_KEY}","-e","GITHUB_TOKEN","--key-file","k.pem"],"env":{"API_KEY":"${env:API_KEY}","OTHER_TOKEN":"${T:-}"}}'; expect_no mcp-literal-secret
 fresh "checkouts in .claude/worktrees are ignored"; skill .agents/skills/x x one; skill .claude/worktrees/w/.agents/skills/x x two; run_audit; expect_no skill-duplicate
+
+# Secrets inside arguments, commands, URLs, and auth settings. FAKE marks the value, which must never be printed.
+literal '{"command":"bash","args":["-lc","login --password FAKEPW && exec srv --token=FAKE2"]}'
+literal '{"command":"bash","args":["-lc","curl -u bob:FAKEPW https://x | npx foo --api-key=FAKE2"]}'
+literal '{"command":"curl","args":["-u","bob:FAKEPW"]}'
+literal '{"command":"x","env":{"x FAKE KEY":"v"}}'
+literal '{"command":"npx","args":["-y","pg","postgresql://u:FAKEPW@h/db"]}'
+literal '{"command":"npx","args":["mcp-remote","https://x/mcp?api_key=FAKE1"]}'
+literal '{"command":"npx","args":["--url=https://x/mcp?api_key=FAKE1"]}'
+literal '{"command":"npx","args":["--header=Authorization: Bearer FAKE"]}'
+literal '{"command":"npx foo --api-key FAKE"}'
+literal '{"command":"docker","args":["-e","DATABASE_URL=postgres://u:FAKEPW@h/db"]}'
+literal '{"command":"x","env":{"DATABASE_URL":"postgres://u:FAKEPW@h/db"}}'
+}
+
+group_4() {
+for key in GITHUB_PAT DB_PASS DB_PWD AWS_CREDENTIALS PGPASSWORD Cookie X-API-Key SECRET_KEY_BASE githubToken; do literal "{\"command\":\"x\",\"env\":{\"$key\":\"FAKE\"}}"; done
+literal '{"command":"x","env":{"SENTRY_DSN":"https://FAKE@o1.ingest.example/2"}}'
+literal '{"url":"https://x","auth":{"CLIENT_SECRET":"FAKE"}}'
+literal '{"url":"https://x","oauth":{"clientId":"a","clientSecret":"FAKE"}}'
+literal '{"url":"https://x","headers":{"Authorization":"Bearer FAKE"}}'
+literal '{"url":"https://u:FAKE@x/mcp"}'
+literal '{"command":"x","env":{"DB_PASSWORD":"FAKE$word1"}}'
+literal '{"url":"https://x","headers":{"Authorization":"Basic ${USER}:FAKELIT"}}'
+no_literal '{"command":"x","env":{"MAX_TOKENS":"4096","AUTHOR":"Bob","KEYCLOAK_URL":"https://k","AUTH_ENABLED":"true","SSH_KEY_PATH":"/k","PWD":"/w"}}'
+no_literal '{"command":"x","env":{"API_KEY":"${input:api-key}","OTHER_KEY":"$(pass show other)"}}'
+no_literal '{"url":"https://x","headers":{"Authorization":"Bearer ${TOKEN}","Cookie":"session=${SESSION}"}}'
+no_literal '{"command":"x","env":{"DATABASE_URL":"postgres://${USER}:${PW}@h/db","SENTRY_DSN":"https://${KEY}@s/1"}}'
+no_literal '{"command":"docker","args":["run","-u","1000:1000","--url","https://x/mcp?page=2"]}'
+no_literal '{"command":"bash","args":["-lc","srv --token=\"$TOKEN\" --password \"${PW}\""]}'
+no_literal '{"url":"https://x","env_http_headers":{"Authorization":"GH_AUTH"},"bearer_token_env_var":"GH_TOKEN"}'
+fresh "Codex bearer_token literal"; codex '[mcp_servers.gh]\nurl = "https://x"\nbearer_token = "FAKE"\n'; expect_line warning mcp-literal-secret mcp:gh; expect_no FAKE
+
+fresh "a nested .mcp.json is read"; mkdir -p "$work/t/pkg"; printf '{"mcpServers":{"n":{"command":"x","env":{"API_KEY":"FAKE"}}}}' > "$work/t/pkg/.mcp.json"
+run_audit; expect_line warning mcp-literal-secret mcp:n; expect_no FAKE
+fresh "a VS Code MCP file is read"; mkdir -p "$work/t/.vscode"; printf '{"servers":{"v":{"command":"x","env":{"API_KEY":"FAKE"}}}}' > "$work/t/.vscode/mcp.json"
+run_audit; expect_line warning mcp-literal-secret mcp:v; expect_no FAKE
+fresh "env in Claude settings is read"; mkdir -p "$work/t/.claude"; printf '{"env":{"API_KEY":"FAKE","MODE":"x"}}' > "$work/t/.claude/settings.json"
+run_audit; expect_line warning mcp-literal-secret settings:env; expect_no FAKE
+fresh "user-level Claude servers only with --global"; printf '{"mcpServers":{"u":{"command":"x","env":{"API_KEY":"FAKE"}}},"projects":{"/other":{"mcpServers":{"o":{"command":"x","env":{"API_KEY":"FAKE"}}}}}}' > "$work/home/.claude.json"
+run_audit; expect_no mcp:u; run_audit --global; expect_line warning mcp-literal-secret mcp:u; expect_no mcp:o; expect_no FAKE
+
+hook_case 'TOKEN=${X:-A FAKE B} ./n.sh'
+hook_case 'T=(A FAKE B); ./n.sh'
+hook_case 'T=$(echo a FAKE) ./n.sh'
+hook_case '"./n;FAKE"'
+
+fresh "valid link forms"; printf 'x\n' > "$work/t/a b.md"; printf '[a](a%%20b.md) [b](<a b.md>) and `[c](missing.md)`\n' > "$work/t/AGENTS.md"; run_audit; expect_no broken-reference
+fresh "a surrogate in a server name"; printf '{"mcpServers":{"\\ud800":{"command":"x","env":{"API_KEY":"FAKE"}}}}' > "$work/t/.mcp.json"; run_audit; expect_code 1; expect_no Traceback; expect_line warning mcp-literal-secret mcp:
+fresh "JSON with a byte order mark"; printf '\xef\xbb\xbf{"mcpServers":{"gh":{"command":"x","env":{"API_KEY":"FAKE"}}}}' > "$work/t/.mcp.json"; run_audit; expect_no unreadable; expect_line warning mcp-literal-secret mcp:gh
+for no_tomllib in "" 1; do
+  export AUDIT_NO_TOMLLIB="$no_tomllib"
+  fresh "TOML escapes (no tomllib: '$no_tomllib')"; codex 'a = "\\U0001F600"\nb = """x \\""" y"""\n[mcp_servers.gh]\ncommand = "x"\nenv = { API_KEY = "FAKE" }\n'; expect_no unreadable; expect_line warning mcp-literal-secret mcp:gh
+done
+unset AUDIT_NO_TOMLLIB
+
+fresh "an accepted finding matches its kind too"; json_server '{"command":"x","env":{"API_KEY":"FAKE"}}'; mkdir -p "$work/t/docs/agent"
+printf '## AI setup audit\n\n| Kind | Location | Decision | Source |\n| --- | --- | --- | --- |\n| mcp-duplicate | mcp:gh | keep | owner |\n' > "$work/t/docs/agent/integrations.md"; run_audit; expect_code 1
+}
+
+# The groups are independent, so they run at the same time, each in its own directory.
+pids=()
+for group in group_1 group_2 group_3 group_4; do
+  (work="$work/$group"; mkdir -p "$work"; failures=0; "$group"; exit "$((failures > 0))") &
+  pids+=("$!")
+done
+for pid in "${pids[@]}"; do wait "$pid" || failures=$((failures + 1)); done
 
 if [[ "$failures" -ne 0 ]]; then
   echo "audit fixture tests: $failures failure(s)" >&2

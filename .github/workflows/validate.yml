@@ -4,6 +4,9 @@ on:
   push:
   pull_request:
 
+permissions:
+  contents: read
+
 jobs:
   validate:
     runs-on: ${{ matrix.os }}
@@ -35,5 +38,13 @@ jobs:
           if git rev-parse -q --verify "refs/tags/v$version" >/dev/null && ! git diff --quiet "refs/tags/v$version" HEAD; then
             echo "Content differs from the released v$version: bump the version." >&2
             git diff --stat "refs/tags/v$version" HEAD >&2
+            exit 1
+          fi
+      - name: A version on main has its release tag
+        if: github.ref == 'refs/heads/main'
+        run: |
+          version="$(python3 -c 'import json; print(json.load(open(".claude-plugin/plugin.json"))["version"])')"
+          if ! git rev-parse -q --verify "refs/tags/v$version" >/dev/null; then
+            echo "v$version is on main without a tag: push the tag, then re-run this job." >&2
             exit 1
           fi

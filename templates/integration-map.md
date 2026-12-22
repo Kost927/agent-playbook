@@ -36,7 +36,7 @@ Decisions on findings from the playbook's `audit.md`. Location is exactly as `sc
 
 | Kind | Location | Decision | Source |
 | --- | --- | --- | --- |
-| `<script kind or judgment: slug>` | `<location>` | `<keep, remove, rename, merge, or primary owner>` | `<owner, YYYY-MM-DD>` |
+| `<script kind or judgment: slug>` | `<location>` | `<keep, fix, remove, rename, merge, or primary owner>` | `<owner, YYYY-MM-DD>` |
 
 ## Artifact mapping
 

@@ -4,7 +4,8 @@ Route: `Standard`
 Status: `blocked`  
 Approved: `not yet (waiting for ADR-0001)`  
 Human-facing change: `no — project skeleton only`  
-Tests commit: `not yet created (written by the test author before implementation)`
+Tests commit: `n/a — no test runner yet`  
+Acceptance plan commit: `not yet created (the commands that must work, committed before implementation)`
 
 Blocked until ADR-0001 (`docs/adr/0001-stack.md`) is accepted.
 
@@ -18,7 +19,7 @@ Blocked until ADR-0001 (`docs/adr/0001-stack.md`) is accepted.
 - `AC-2` — `npm test` runs at least one trivial test and passes.
 - `AC-3` — lint, format, and type checks run (`npm run lint`, `npm run typecheck`; format command chosen during scaffolding).
 - `AC-4` — The commands match ADR-0001 and are recorded in the project map.
-- `AC-5` — Bootstrap update mode has been run and every `planned` entry is `verified` or listed as a discrepancy.
+- `AC-5` — Before review, bootstrap update mode has been run and every `planned` entry is `verified` or listed as a discrepancy.
 
 ## Affected scope
 

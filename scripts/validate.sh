@@ -19,6 +19,7 @@ required_files=(
   plugin/commands/start.md
   scripts/check-task.sh
   scripts/sync-stop-rules.py
+  scripts/agent_tests.py
   templates/stop-rules.md
   evals/run.sh
   evals/transcript.py
@@ -259,6 +260,13 @@ merge_rules = {
     "bootstrap.md": ["ignores the task artifacts path"],
     "audit.md": ["Lint scans task artifacts"],
 }
+v010_rules = {
+    "templates/local-workflow.md": ["stop reading here", "Base: <branch>", "review-report.md", "roles/implementer.md", "Accepted without review:", "new `Reviewed commit: <sha>` line", "git stash push", "git add <paths>", "When the owner does not let agents commit", "Fix the cause of every FAIL"],
+    "workflow.md": ["Base: <branch>", "Accepted without review:", "git stash push", "When the owner does not let agents commit", "scaffolding task"],
+    "bootstrap.md": ["replacing the block would delete it", "## Local additions"],
+    "templates/task.md": ["Base:", "Accepted without review:"],
+    "greenfield.md": ["before its review, run bootstrap in update mode"],
+}
 v07_rules = {
     "templates/task.md": ["Approved:", "Human-facing change:"],
     "roles/implementer.md": ["Approved:", "refuse"],
@@ -269,7 +277,7 @@ v07_rules = {
     "README.md": ["~/.cursor/plugins/local/agent-playbook"],
 }
 # Keep rule files from growing and repeating themselves.
-word_budgets = {"workflow.md": 5700, "templates/local-workflow.md": 3650, "bootstrap.md": 2950, "onboarding.md": 1240, "audit.md": 1280, "integrations.md": 1680, "greenfield.md": 800}
+word_budgets = {"workflow.md": 5700, "templates/local-workflow.md": 4100, "bootstrap.md": 3050, "onboarding.md": 1240, "audit.md": 1280, "integrations.md": 1680, "greenfield.md": 800}
 word_budgets.update({str(p.relative_to(root)): 1350 for p in root.glob("templates/skills/*/SKILL.md")})
 word_budgets.update({str(p.relative_to(root)): 930 for p in root.glob("roles/*.md")})
 for rule_file, budget in word_budgets.items():
@@ -301,6 +309,11 @@ for rule_file, phrases in v07_rules.items():
     for phrase in phrases:
         if phrase not in rule_text:
             errors.append(f"{rule_file}: missing v0.7 rule: {phrase}")
+for rule_file, phrases in v010_rules.items():
+    rule_text = (root / rule_file).read_text(encoding="utf-8")
+    for phrase in phrases:
+        if phrase not in rule_text:
+            errors.append(f"{rule_file}: missing v0.10 rule: {phrase}")
 for rule_file, phrases in merge_rules.items():
     rule_text = (root / rule_file).read_text(encoding="utf-8")
     for phrase in phrases:
@@ -470,7 +483,7 @@ notest_rules = {
     "roles/reviewer.md": ["acceptance plan was committed before implementation"],
     "onboarding.md": ["acceptance checks"],
     "templates/project-map.md": ["Agents may use it for acceptance checks"],
-    "docs/flow.html": ["Acceptance check in the running app", "Перевірка приймання в запущеному застосунку", "Проверка приемки в запущенном приложении"],
+    "docs/flow.html": ["Acceptance check in the running app", "Перевірка приймання в запущеному застосунку", "Проверка приёмки в запущенном приложении"],
 }
 for rule_file, phrases in notest_rules.items():
     rule_text = (root / rule_file.split("#", 1)[0]).read_text(encoding="utf-8")
@@ -586,7 +599,7 @@ PY
 
 # The suites are independent, so they run at the same time; each prints its own failures.
 suite_pids=()
-suite_names=(check-target audit-ai-setup check-tests-diff check-task evals)
+suite_names=(check-target audit-ai-setup check-tests-diff check-task sync-stop-rules evals)
 for suite in "${suite_names[@]}"; do
   bash "$repository_root/tests/$suite/run.sh" &
   suite_pids+=("$!")

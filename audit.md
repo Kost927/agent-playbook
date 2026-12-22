@@ -29,16 +29,16 @@ Run the playbook's `scripts/audit-ai-setup.sh <target-dir>`, adding `--global` o
 | `skill-mirror` | info | Identical copies, or the playbook's own skill at user level: the intended layout |
 | `instruction-sources` | info | An instruction file for some tool |
 | `claude-import-missing` | warning | `CLAUDE.md` next to `AGENTS.md` without importing it |
-| `agent-docs-ignored` | warning | Git would ignore `docs/agent/`, so the shared maps could never be committed; recommend re-including it (for example `docs/*` then `!docs/agent/` when `docs/` itself is ignored) |
+| `agent-docs-ignored` | warning | Git would ignore `docs/agent/`, so the shared maps could never be committed; recommend re-including it (for example `docs/*` then `!docs/agent/` and `!docs/adr/` when `docs/` itself is ignored), then rerun the audit, since task folders may be ignored too |
 | `agent-tasks-ignored` | warning | The maps are committable but git would ignore task folders in `docs/agent/tasks/`, so the tests and acceptance plan commits cannot include task artifacts; recommend re-including them; if they stay local, the acceptance plan commit carries an `Acceptance plan hash` in its message instead of the plan file (see the local workflow), and the owner records where the artifacts go (for example the local workflow's Local additions or the integration map) |
 | `broken-reference` | warning | A relative link in an instruction file or skill that points nowhere |
 | `mcp-duplicate` | warning or info | The same MCP server in several configs, with different (warning) or identical (info) definitions |
-| `mcp-literal-secret` | warning | A secret-like MCP setting holding a literal value instead of an environment-variable reference |
+| `mcp-literal-secret` | warning | A secret-like value written into an MCP definition (command, arguments, URL, headers, `env`, auth) or into `env` of the Claude settings, instead of an environment-variable reference |
 | `hooks` | info | A hook configured for Claude Code |
 | `methodology-tools` | info | A marker of Superpowers, GSD, Spec Kit, or OpenSpec |
 | `unreadable` | info | A file the script could not parse |
 
-User-level locations print as `user-level:<source>:<item>`; hooks show only the event and the program name. The script never prints a home path, hook arguments, or a secret value, and it runs Python in isolated mode so nothing in the target can execute.
+User-level locations print as `user-level:<source>:<item>`; hooks show only the event and the program name. It reads every `.mcp.json`, `.cursor/mcp.json`, `.vscode/mcp.json`, `.codex/config.toml`, and, with `--global`, the user-level equivalents. The script never prints a home path, hook arguments, or a secret value, and it runs Python in isolated mode so nothing in the target can execute.
 
 ## Check what the script cannot
 

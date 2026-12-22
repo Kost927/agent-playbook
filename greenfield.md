@@ -50,13 +50,13 @@ Create, in addition to the normal entry points, local workflow, and project-loca
 - `docs/agent/project-map.md` and `docs/agent/capability-map.md` with every decided fact marked `planned`. Undecided facts are marked `unknown`.
 - The AI setup audit from [`audit.md`](audit.md) runs before the interview and reports its findings first in onboarding.
 - Onboarding from [`onboarding.md`](onboarding.md) follows the interview and skips what the brief settles; its risk zones name planned areas.
-- A scaffolding task card from [`templates/task.md`](templates/task.md) on the Standard route, stored at the workflow's task-artifact path (default `docs/agent/tasks/` when no integration owns task artifacts). It depends on the stack ADR being accepted; while that ADR is `proposed`, the card's status is `blocked`. Its acceptance criteria at minimum: the project builds; a trivial test runs and passes; lint/format checks run; the commands match the stack ADR; bootstrap update mode has been run and every `planned` entry is `verified` or listed as a discrepancy.
+- A scaffolding task card from [`templates/task.md`](templates/task.md) on the Standard route, stored at the workflow's task-artifact path (default `docs/agent/tasks/` when no integration owns task artifacts). It depends on the stack ADR being accepted; while that ADR is `proposed`, the card's status is `blocked`. There is no test runner yet, so the card says `Tests commit: n/a — no test runner yet`, and an acceptance plan of the commands that must work is committed first. Its acceptance criteria at minimum: the project builds; a trivial test runs and passes; lint/format checks run; the commands match the stack ADR; bootstrap update mode has been run and every `planned` entry is `verified` or listed as a discrepancy.
 
 The final report lists the interview answers that were recorded, the stack decision and its status, open questions, and the scaffolding task as the next action.
 
 ## After scaffolding
 
-As the last step of the scaffolding task, run bootstrap in update mode:
+As the last implementation step of the scaffolding task, before its review, run bootstrap in update mode:
 
 1. Check every `planned` entry against the repository.
 2. Mark it `verified` with evidence when it exists and works as planned.

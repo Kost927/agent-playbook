@@ -9,7 +9,7 @@ Merging on request: gh pr merge --squash --subject "<first line>" --body-file <f
 `<one or two sentences on the observable change>`
 
 - Original request: `<link or quote>`
-- Specification: `<path>`
+- Specification: `<path, or the criteria below when task folders are not committed>`
 - Route: `<Direct | Fast | Standard | Full>`
 
 ## Acceptance criteria evidence
@@ -80,7 +80,7 @@ On Direct/Fast routes this section may be `n/a — Direct/Fast`.
 
 - Implementer: `<tool and model>`
 - Reviewer: `<tool and model>`
-- Review report: `<path>`
+- Review report: `<path, or its verdict and reviewed sha when task folders are not committed>`
 
 ## Release note
 

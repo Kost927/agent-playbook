@@ -23,8 +23,8 @@ def stamped(text):
     counts = text.count(START), text.count(END)
     if counts not in ((0, 0), (1, 1)) or (counts == (1, 1) and not PATTERN.search(text)):
         raise ValueError(f"expected one start and one end marker in order, found {counts[0]} and {counts[1]}; repair the block by hand")
-    if START in text:
-        return PATTERN.sub(lambda _: BLOCK, text, count=1)
+    # Take the block out and put it back, so that a block moved away from the first heading counts as stale.
+    text = re.sub(r"\n?" + PATTERN.pattern, "", text, count=1, flags=re.DOTALL)
     lines = text.splitlines(keepends=True)
     for index, line in enumerate(lines):
         if line.startswith("# "):
