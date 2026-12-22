@@ -26,8 +26,14 @@ python3 -I - "$target_root" "$global" <<'PY'
 import json
 import os
 import re
+import shlex
 import sys
 from pathlib import Path
+
+try:
+    import tomllib
+except ImportError:  # Python before 3.11
+    tomllib = None
 
 target, use_global = Path(sys.argv[1]), sys.argv[2] == "1"
 findings = set()
@@ -36,7 +42,9 @@ SKILL_ROOTS = {".agents", ".claude", ".cursor", ".codex"}
 INSTRUCTION_NAMES = {"AGENTS.md", "CLAUDE.md", "GEMINI.md", ".cursorrules", ".windsurfrules", ".clinerules"}
 MARKERS = {".specify/": "Spec Kit", "openspec/": "OpenSpec", ".planning/": "GSD", "docs/superpowers/": "Superpowers"}
 SECRET_KEY = re.compile(r"TOKEN|KEY|SECRET|PASSWORD|AUTH")
-REFERENCE = re.compile(r"\$\{[^}]+\}|\$[A-Za-z_][A-Za-z0-9_]*")
+# ${NAME}, ${env:NAME}, or $NAME; a default such as ${NAME:-value} is a literal value.
+REFERENCE = re.compile(r"\$\{(?![^}]*:?-[^}])[^}]+\}|\$[A-Za-z_][A-Za-z0-9_]*")
+SECRET_NAME = re.compile(r"(^|[-_.])(ACCESS[-_]?TOKEN|TOKEN|API[-_]?KEY|APIKEY|KEY|SECRET|PASSWORD|AUTH|AUTHORIZATION|BEARER)$")
 LINK = re.compile(r"(?<!!)\[[^\]]*\]\(([^)\s]+)[^)]*\)")
 ERRORS = (OSError, ValueError, TypeError, AttributeError, UnicodeError, RecursionError)
 
@@ -49,8 +57,8 @@ def add(level, kind, location, detail=""):
     findings.add((level, kind, clean(location), clean(detail)))
 
 
-def unreadable(label, error):
-    add("info", "unreadable", label, type(error).__name__)
+def unreadable(label, error, level="info"):
+    add(level, "unreadable", label, type(error).__name__)
 
 
 def as_dict(value):
@@ -98,20 +106,21 @@ def strip_jsonc(text):
     return "".join(out)
 
 
-def load_json(path, label, jsonc=False):
+def load_json(path, label, jsonc=False, level="info"):
     text = read(path, label)
     if text is None:
         return None
     try:
         return json.loads(strip_jsonc(text) if jsonc else text)
     except ERRORS as error:
-        unreadable(label, error)
+        unreadable(label, error, level)
         return None
 
 
 def walk(root):
     for directory, subdirs, files in os.walk(root):
-        subdirs[:] = sorted(d for d in subdirs if d not in SKIPPED_DIRS)
+        # Claude Code keeps whole checkouts of the repository in .claude/worktrees/.
+        subdirs[:] = sorted(d for d in subdirs if d not in SKIPPED_DIRS and not (d == "worktrees" and Path(directory).name == ".claude"))
         yield Path(directory), subdirs, files
 
 
@@ -230,13 +239,37 @@ def definition_key(server):
     return json.dumps([server.get("command") or server.get("url"), as_list(server.get("args"))], sort_keys=True, default=str)
 
 
+def argument_secrets(server):
+    """Yield (name, value) for secrets passed as arguments or in the URL."""
+    args = [a for a in as_list(server.get("args")) if isinstance(a, str)]
+    for index, arg in enumerate(args):
+        flag, separator, value = arg.partition("=")
+        header = re.match(r"^([A-Za-z][\w-]*):\s*(\S.*)$", arg)
+        if header:
+            yield header.group(1), header.group(2)
+        elif separator:
+            yield flag.lstrip("-"), value
+        elif arg.startswith("-") and index + 1 < len(args) and not args[index + 1].startswith("-"):
+            yield flag.lstrip("-"), args[index + 1]
+    url = server.get("url")
+    if isinstance(url, str):
+        yield from re.findall(r"[?&]([\w.-]+)=([^&#]+)", url)
+        for password in re.findall(r"^[a-z][a-z0-9+.-]*://[^/@:\s]*:([^/@\s]+)@", url, re.I):
+            yield "url password", password
+
+
 def add_server(name, server, label):
-    env = {**as_dict(server.get("env")), **as_dict(server.get("headers"))}
+    env = {**as_dict(server.get("env")), **as_dict(server.get("headers")), **as_dict(server.get("http_headers"))}
+    if isinstance(server.get("bearer_token"), str):
+        env["bearer_token"] = server["bearer_token"]
+    for key, value in argument_secrets(server):
+        if key == "url password" or SECRET_NAME.search(key.upper()):
+            env.setdefault(f"{key} (argument or URL)", value)
     servers.setdefault(str(name), []).append((label, definition_key(server), env))
 
 
 def read_json_mcp(path, label, jsonc=False):
-    data = load_json(path, label, jsonc)
+    data = load_json(path, label, jsonc, level="warning")
     for name, server in sorted(as_dict(as_dict(data).get("mcpServers")).items()):
         if isinstance(server, dict):
             add_server(name, server, label)
@@ -249,6 +282,12 @@ def read_jsonc_mcp(path, label):
 def toml_value(text):
     """Parse one TOML value (string, literal string, array, inline table, scalar); return (value, rest)."""
     text = text.lstrip()
+    for quote in ('"""', "'''"):
+        if text.startswith(quote):
+            end = text.find(quote, 3)
+            if end < 0:
+                raise ValueError("unterminated multi-line string")
+            return text[3:end], text[end + 3:]
     if text.startswith('"'):
         match = re.match(r'"((?:[^"\\]|\\.)*)"', text)
         if not match:
@@ -286,48 +325,83 @@ def toml_value(text):
     return match.group(0), text[match.end():]
 
 
+TOML_KEY = r'(?:"(?:[^"\\]|\\.)*"|\'[^\']*\'|[A-Za-z0-9_-]+)'
+TOML_PATH = rf"{TOML_KEY}(?:\s*\.\s*{TOML_KEY})*"
+
+
+def toml_path(text):
+    return [part.strip("\"'") for part in re.findall(TOML_KEY, text)]
+
+
+def toml_table(root, parts):
+    for part in parts:
+        root = root.setdefault(part, {})
+        if not isinstance(root, dict):
+            raise ValueError("key is not a table")
+    return root
+
+
+def parse_toml(text):
+    """Enough TOML for MCP settings when tomllib is unavailable."""
+    data, table, pending = {}, None, ""
+    table = data
+    for raw in text.splitlines():
+        line = raw.strip()
+        if not pending and (not line or line.startswith("#")):
+            continue
+        if not pending and line.startswith("[["):
+            table = {}  # arrays of tables hold no MCP servers
+            continue
+        if not pending and line.startswith("["):
+            header = re.match(rf"^\[\s*({TOML_PATH})\s*\]", line)
+            if not header:
+                raise ValueError("bad table header")
+            table = toml_table(data, toml_path(header.group(1)))
+            continue
+        pending += raw + "\n"
+        key = re.match(rf"^\s*({TOML_PATH})\s*=\s*", pending)
+        if not key:
+            raise ValueError("bad key")
+        try:
+            value, _ = toml_value(pending[key.end():])
+        except ValueError:
+            if pending.count("\n") > 2000:
+                raise
+            continue
+        pending = ""
+        parts = toml_path(key.group(1))
+        toml_table(table, parts[:-1])[parts[-1]] = value
+    if pending:
+        raise ValueError("unterminated value")
+    return data
+
+
 def read_toml_mcp(path, label):
     text = read(path, label)
     if text is None:
         return
-    parsed, section, pending = {}, None, ""
     try:
-        for raw in text.splitlines():
-            line = raw if pending else raw.strip()
-            if not pending and (not line or line.startswith("#")):
-                continue
-            if not pending and line.startswith("["):
-                header = re.match(r'^\[\s*mcp_servers\.("(?:[^"\\]|\\.)*"|\'[^\']*\'|[A-Za-z0-9_-]+)(?:\.(env|headers))?\s*\]', line)
-                section = (header.group(1).strip("\"'"), header.group(2)) if header else None
-                if section:
-                    parsed.setdefault(section[0], {})
-                continue
-            pending += raw + "\n"
-            key = re.match(r'^\s*("(?:[^"\\]|\\.)*"|\'[^\']*\'|[A-Za-z0-9_.-]+)\s*=\s*', pending)
-            if not key:
-                raise ValueError("bad key")
-            try:
-                value, _ = toml_value(pending[key.end():])
-            except ValueError:
-                if pending.count("\n") > 200:
-                    raise
-                continue
-            pending = ""
-            if not section:
-                continue
-            name, sub = section
-            field = key.group(1).strip("\"'")
-            if sub:
-                parsed[name].setdefault(sub, {})[field] = value
-            else:
-                parsed[name][field] = value
-        if pending:
-            raise ValueError("unterminated value")
+        parsed = tomllib.loads(text) if tomllib and not os.environ.get("AUDIT_NO_TOMLLIB") else parse_toml(text)
     except ERRORS as error:
-        unreadable(label, error)
+        unreadable(label, error, "warning")
         return
-    for name, server in sorted(parsed.items()):
-        add_server(name, server, label)
+    for name, server in sorted(as_dict(parsed.get("mcp_servers")).items()):
+        if isinstance(server, dict):
+            add_server(name, server, label)
+
+
+def hook_program(command):
+    """The program's base name; never an assignment, an argument, or part of a substitution."""
+    try:
+        words = shlex.split(command)
+    except ValueError:
+        return "?"
+    while words and re.match(r"^\w+=", words[0]):
+        if "$(" in words[0] or "`" in words[0]:
+            return "?"
+        words.pop(0)
+    program = os.path.basename(words[0]) if words else "?"
+    return program if re.fullmatch(r"[\w.+@-]+", program) else "?"
 
 
 for name, reader in ((".mcp.json", read_json_mcp), (".cursor/mcp.json", read_jsonc_mcp), (".codex/config.toml", read_toml_mcp)):
@@ -344,8 +418,7 @@ for name in (".claude/settings.json", ".claude/settings.local.json"):
     for event, entries in sorted(as_dict(settings.get("hooks")).items()):
         for entry in as_list(entries):
             for hook in as_list(as_dict(entry).get("hooks")):
-                command = str(as_dict(hook).get("command") or as_dict(hook).get("type") or "?").split()
-                program = os.path.basename(command[0]) if command else "?"
+                program = hook_program(str(as_dict(hook).get("command") or as_dict(hook).get("type") or "?"))
                 add("info", "hooks", name, f"{event}: {program}")
     for plugin, enabled in sorted(as_dict(settings.get("enabledPlugins")).items()):
         if enabled is True and str(plugin).startswith("superpowers@"):

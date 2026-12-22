@@ -19,27 +19,38 @@ def targets():
 
 
 def stamped(text):
+    """Return the text with the current block; raise ValueError when the markers are damaged."""
+    counts = text.count(START), text.count(END)
+    if counts not in ((0, 0), (1, 1)) or (counts == (1, 1) and not PATTERN.search(text)):
+        raise ValueError(f"expected one start and one end marker in order, found {counts[0]} and {counts[1]}; repair the block by hand")
     if START in text:
         return PATTERN.sub(lambda _: BLOCK, text, count=1)
     lines = text.splitlines(keepends=True)
     for index, line in enumerate(lines):
         if line.startswith("# "):
             return "".join(lines[: index + 1]) + "\n" + BLOCK + "".join(lines[index + 1 :])
-    raise SystemExit(f"no heading to stamp under in {text[:40]!r}")
+    raise ValueError("no heading to stamp under")
 
 
 def main():
     check = sys.argv[1:] == ["--check"]
     if sys.argv[1:] not in ([], ["--check"]):
         raise SystemExit(__doc__)
-    stale = []
+    stale, damaged = [], []
     for path in targets():
         text = path.read_text(encoding="utf-8")
-        new = stamped(text)
+        try:
+            new = stamped(text)
+        except ValueError as error:
+            damaged.append(f"{path.relative_to(ROOT)}: {error}")
+            continue
         if new != text:
             stale.append(path.relative_to(ROOT))
             if not check:
                 path.write_text(new, encoding="utf-8")
+    if damaged:
+        print("\n".join(damaged), file=sys.stderr)
+        raise SystemExit(1)
     if check and stale:
         for path in stale:
             print(f"{path}: stop rules block missing or out of date; run python3 scripts/sync-stop-rules.py", file=sys.stderr)

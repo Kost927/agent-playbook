@@ -106,7 +106,7 @@ fresh "methodology marker"; mkdir -p "$work/t/.specify"
 run_audit; expect_code 0; expect_line info methodology-tools .specify/
 
 fresh "unreadable JSON"; printf '{not json\n' > "$work/t/.mcp.json"
-run_audit; expect_code 0; expect_line info unreadable .mcp.json
+run_audit; expect_code 1; expect_line warning unreadable .mcp.json
 
 fresh "stable order"; skill .agents/skills/b b 1; skill .claude/skills/b b 2; skill .agents/skills/a a 1; skill .cursor/skills/a a 2
 printf 'x\n' > "$work/t/.cursorrules"
@@ -162,7 +162,7 @@ printf '{\n  // servers\n  "mcpServers": {"gh": {"command": "npx", "env": {"TOKE
 run_audit; expect_no unreadable; expect_line warning mcp-literal-secret mcp:gh
 
 fresh "Cursor MCP still unreadable when broken"; mkdir -p "$work/t/.cursor"; printf '{"mcpServers": {\n' > "$work/t/.cursor/mcp.json"
-run_audit; expect_line info unreadable .cursor/mcp.json
+run_audit; expect_line warning unreadable .cursor/mcp.json
 
 fresh "user superpowers plugin"; mkdir -p "$work/home/.claude"; printf '{"enabledPlugins":{"superpowers@claude-plugins-official":true}}\n' > "$work/home/.claude/settings.json"
 run_audit --global; expect_code 0; expect_line info methodology-tools user-level:claude-plugin:superpowers@claude-plugins-official
@@ -211,7 +211,7 @@ printf "[mcp_servers.\"gh\"]\ncommand = 'npx'\nargs = [\n  'a@1',\n]\n" > "$work
 run_audit; expect_code 0; expect_line info mcp-duplicate mcp:gh
 
 fresh "malformed TOML"; mkdir -p "$work/t/.codex"; printf '[mcp_servers.gh]\nargs = [ "a@1"\n' > "$work/t/.codex/config.toml"
-run_audit; expect_no Traceback; expect_line info unreadable .codex/config.toml
+run_audit; expect_no Traceback; expect_line warning unreadable .codex/config.toml
 
 fresh "hook commands are not printed verbatim"; mkdir -p "$work/t/.claude"
 printf '{"hooks":{"Stop":[{"hooks":[{"type":"command","command":"/Users/someone/bin/notify.sh --token abc123\\twarning\\tfake"}]}]}}\n' > "$work/t/.claude/settings.local.json"
@@ -293,6 +293,32 @@ run_audit; expect_line warning agent-docs-ignored docs/agent/
 fresh "non-English git locale"; mkdir -p "$work/t/x"
 if out="$(cd / && LC_ALL=de_DE.UTF-8 LANG=de_DE.UTF-8 HOME="$work/home" "$audit" "$work/t/x" 2>&1)"; then code=0; else code=$?; fi
 expect_no "unreadable"
+
+hook() { mkdir -p "$work/t/.claude"; python3 -I -c 'import json,sys; print(json.dumps({"hooks":{"Stop":[{"hooks":[{"type":"command","command":sys.argv[1]}]}]}}))' "$1" > "$work/t/.claude/settings.json"; run_audit; }
+fresh "hook with a leading secret"; hook 'SLACK_TOKEN=FAKE-123 ./notify.sh --x FAKE-123'; expect_no FAKE-123; expect_line info hooks .claude/settings.json; grep -qF 'Stop: notify.sh' <<<"$out" || fail "program name missing"
+fresh "hook with a quoted secret"; hook "TOKEN='FAKE-1 FAKE-2' ./notify.sh"; expect_no FAKE
+fresh "hook with a substitution"; hook 'TOKEN=$( echo FAKE-123 x ) ./notify.sh'; expect_no FAKE
+fresh "hook with a broken quote"; hook "TOKEN='FAKE-123 ./notify.sh"; expect_no FAKE; expect_no Traceback
+
+for no_tomllib in "" 1; do
+  export AUDIT_NO_TOMLLIB="$no_tomllib"
+  codex() { mkdir -p "$work/t/.codex"; printf "$1" > "$work/t/.codex/config.toml"; run_audit; expect_no FAKE; expect_no Traceback; }
+  fresh "Codex http_headers table (no tomllib: '$no_tomllib')"; codex '[mcp_servers.gh]\nurl = "https://x"\n[mcp_servers.gh.http_headers]\nAuthorization = "Bearer FAKE"\n'; expect_line warning mcp-literal-secret mcp:gh
+  fresh "Codex inline http_headers (no tomllib: '$no_tomllib')"; codex '[mcp_servers.gh]\nhttp_headers = { Authorization = "Bearer FAKE" }\n'; expect_line warning mcp-literal-secret mcp:gh
+  fresh "Codex dotted env key (no tomllib: '$no_tomllib')"; codex '[mcp_servers.gh]\ncommand = "x"\nenv.API_KEY = "FAKE"\n'; expect_line warning mcp-literal-secret mcp:gh
+  fresh "Codex secret after a multi-line string (no tomllib: '$no_tomllib')"; codex 'notes = """\na [b]\nc = \n"""\n[[x.y]]\nz = 1\n[mcp_servers.gh]\ncommand = "x"\nenv = { API_KEY = "FAKE" }\n'; expect_line warning mcp-literal-secret mcp:gh
+  fresh "Codex token variable name is fine (no tomllib: '$no_tomllib')"; codex '[mcp_servers.gh]\nurl = "https://x"\nbearer_token_env_var = "GH_TOKEN"\n'; expect_no mcp-literal-secret
+done
+unset AUDIT_NO_TOMLLIB
+
+json_server() { printf '{"mcpServers": {"gh": %s}}\n' "$1" > "$work/t/.mcp.json"; run_audit; expect_no FAKE; }
+fresh "secret after a flag"; json_server '{"command":"x","args":["--api-key","sk-FAKE"]}'; expect_line warning mcp-literal-secret mcp:gh
+fresh "secret in a flag assignment"; json_server '{"command":"docker","args":["-e","GITHUB_TOKEN=FAKE"]}'; expect_line warning mcp-literal-secret mcp:gh
+fresh "secret in a header argument"; json_server '{"command":"npx","args":["mcp-remote","--header","Authorization: Bearer FAKE"]}'; expect_line warning mcp-literal-secret mcp:gh
+fresh "secret in a URL"; json_server '{"url":"https://x/mcp?api_key=FAKE"}'; expect_line warning mcp-literal-secret mcp:gh
+fresh "secret as a default value"; json_server '{"command":"x","env":{"API_KEY":"${API_KEY:-sk-FAKE}"}}'; expect_line warning mcp-literal-secret mcp:gh
+fresh "references are fine"; json_server '{"command":"x","args":["--api-key","${API_KEY}","-e","GITHUB_TOKEN","--key-file","k.pem"],"env":{"API_KEY":"${env:API_KEY}","OTHER_TOKEN":"${T:-}"}}'; expect_no mcp-literal-secret
+fresh "checkouts in .claude/worktrees are ignored"; skill .agents/skills/x x one; skill .claude/worktrees/w/.agents/skills/x x two; run_audit; expect_no skill-duplicate
 
 if [[ "$failures" -ne 0 ]]; then
   echo "audit fixture tests: $failures failure(s)" >&2

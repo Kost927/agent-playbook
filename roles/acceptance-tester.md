@@ -5,7 +5,7 @@
 > - Send the checkpoint summary as its own message, then ask. Approval is a quoted human reply; silence or an unanswered question never is.
 > - On Standard/Full, write no implementation code before its tests commit; commit only when the owner's rules allow it.
 > - Start no service, container, virtual machine, or desktop application, and pull no image, beyond the project map's start and verified test commands without explicit approval.
-> - On Standard/Full, push only the reviewed commit: anything added after review gets a short review or the owner's explicit acceptance first.
+> - On Standard/Full, push only the reviewed commit, plus later commits that change only the task's own records (card, review report, handoff, acceptance Results); anything else added after review gets a short review or the owner's explicit acceptance first.
 > - When you hand over a squash message or pull request text, give it in full in the chat, never as a file path.
 <!-- agent-playbook:stop-rules:end -->
 
@@ -23,7 +23,7 @@ Run in a fresh context. You receive:
 - the original request and the accepted specification with criterion IDs;
 - the UX flow, when one exists;
 - the task's `acceptance.md` (from [`../templates/acceptance.md`](../templates/acceptance.md)), whose Plan section was committed before implementation (or, when task artifacts are not committed, hashed as `Acceptance plan hash` in the latest acceptance plan commit's message);
-- the task card, with its tests and acceptance plan commits; when task artifacts are not committed, re-run the local workflow's hash command first, and on a mismatch stop, record it in Findings, and mark the criteria `not run`;
+- the task card, with its tests and acceptance plan commits; when task artifacts are not committed, re-run the hash command from the playbook's `templates/acceptance.md` first, and on a mismatch stop, record it in Findings, and mark the criteria `not run`;
 - the browser tool recorded in `docs/agent/integrations.md` (Tools table), if any;
 - where the software runs: a local start command from the project map, a preview URL, or a staging URL that the project map says agents may use, plus the test account or test mode to use.
 

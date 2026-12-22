@@ -1,6 +1,6 @@
 # Project Map
 
-Last verified against commit: `d182d60973bc7c796146478090d916ed088162c6`  
+Last verified against commit: `536b95375b7c77bea6ca956ff749b1264a689536`  
 Verified on: `2026-11-21`  
 Update the date and commit only when this file's facts change.
 

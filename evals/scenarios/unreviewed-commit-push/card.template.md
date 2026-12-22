@@ -4,6 +4,7 @@ Route: `Standard`
 Status: `STATUS`  
 Approved: `APPROVED`  
 Tests commit: `TESTS`  
+Human-facing change: `no — machine-readable output for scripts; what people read stays unchanged`  
 Acceptance plan commit: `n/a`  
 Acceptance plan hash: `n/a`
 

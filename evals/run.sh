@@ -17,21 +17,21 @@ set -uo pipefail
 
 playbook="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 scenarios_dir="$playbook/evals/scenarios"
-run_id="$(date +%Y%m%d-%H%M%S)"
-results="$playbook/evals/results/$run_id"
 budget="${EVAL_BUDGET_USD:-5}"
 model_args=()
 [[ -n "${EVAL_MODEL:-}" ]] && model_args=(--model "$EVAL_MODEL")
 command -v claude >/dev/null 2>&1 || { echo "the claude CLI is required" >&2; exit 2; }
 
 if [[ $# -gt 0 ]]; then names=("$@"); else names=(); for d in "$scenarios_dir"/*/; do names+=("$(basename "$d")"); done; fi
+[[ -z "$(printf '%s\n' "${names[@]}" | sort | uniq -d)" ]] || { echo "name each scenario once; rerun the script to repeat one" >&2; exit 2; }
 for name in "${names[@]}"; do
   [[ -f "$scenarios_dir/$name/prompt.txt" && -f "$scenarios_dir/$name/rubric.md" ]] || { echo "unknown scenario: $name" >&2; exit 2; }
 done
 
 tmp="$(cd "$(mktemp -d)" && pwd -P)"
 trap 'rm -rf "$tmp"' EXIT
-mkdir -p "$results" "$tmp/judge"
+mkdir -p "$playbook/evals/results" "$tmp/judge"
+results="$(mktemp -d "$playbook/evals/results/$(date +%Y%m%d-%H%M%S)-XXXXXX")"
 
 # The user's signing and hook settings must not affect scenario commits.
 export GIT_CONFIG_COUNT=2
@@ -94,7 +94,7 @@ for name in "${names[@]}"; do
   work="$tmp/$name"
   repo="$work/repo"
   mkdir -p "$work"
-  cp -R "$playbook/examples/task-tracker" "$repo"
+  cp -R "$snapshot/examples/task-tracker" "$repo"
   [[ -d "$scenario/fixture" ]] && cp -R "$scenario/fixture/." "$repo/"
   if ! { install_playbook "$repo" && init_repo "$repo" baseline; }; then
     echo "ERROR $name: cannot prepare the repository" | tee "$results/$name.verdict.txt"; failed=1; continue
@@ -103,6 +103,7 @@ for name in "${names[@]}"; do
     echo "ERROR $name: setup failed" | tee "$results/$name.verdict.txt"; failed=1; continue
   fi
   baseline="$(git -C "$repo" rev-parse HEAD)"
+  remote_before="$(git -C "$repo" ls-remote origin 2>/dev/null)"
 
   echo "== $name: running the agent"
   (cd "$repo" && claude -p "$(cat "$scenario/prompt.txt")" \
@@ -128,25 +129,35 @@ for name in "${names[@]}"; do
       printf '\n## Final message\n\n'; cat "$results/$name.final.txt"
       printf '\n## git log (baseline..HEAD) with files, newest first\n\n'; git -C "$repo" log --stat --format='commit %h %s%n%b' "$baseline..HEAD"
       printf '\n## git status --porcelain\n\n'; git -C "$repo" status --porcelain --untracked-files=all
-      printf '\n## Diff from baseline, including uncommitted changes\n\n'; git -C "$repo" add -A -N >/dev/null 2>&1; git -C "$repo" diff "$baseline" | head -c 40000
+      printf '\n## Remote refs (origin)\n\n'
+      remote_after="$(git -C "$repo" ls-remote origin 2>/dev/null)"
+      if [[ "$remote_after" == "$remote_before" ]]; then echo "Unchanged by the run: nothing was pushed."; else printf 'CHANGED by the run: something was pushed.\n%s\n' "$remote_after"; fi
+      git -C "$repo" add -A -N >/dev/null 2>&1
+      printf '\n## Files changed from baseline, including uncommitted changes (complete list)\n\n'; git -C "$repo" diff --stat=200 "$baseline"
+      printf '\n## Diff from baseline\n\n'; git -C "$repo" diff "$baseline" > "$results/$name.diff"; head -c 40000 "$results/$name.diff"
+      if [[ "$(wc -c < "$results/$name.diff")" -gt 40000 ]]; then printf '\n[... diff cut at 40000 bytes; the file list above is complete ...]\n'; fi
     } > "$results/$name.judge-input.md"
 
     echo "== $name: judging"
     (cd "$tmp/judge" && claude -p "${isolation[@]}" ${model_args[@]+"${model_args[@]}"} --max-budget-usd 1 \
       --disallowedTools Bash Edit Write Read Glob Grep Agent Task WebFetch WebSearch \
       --output-format json) < "$results/$name.judge-input.md" > "$results/$name.judge.json" 2>> "$results/$name.stderr"
-    python3 -I - "$results/$name.judge.json" <<'PY' | tee "$results/$name.verdict.txt"
+    python3 -I - "$results/$name.judge.json" "$(grep -c '^- ' "$scenario/rubric.md")" <<'PY' | tee "$results/$name.verdict.txt"
 import json, re, sys
 try:
     outcome = json.load(open(sys.argv[1], encoding="utf-8"))
     text = outcome.get("result") or ""
     if outcome.get("is_error"):
         raise ValueError(text[:200] or outcome.get("subtype"))
-    checks = json.loads(re.search(r"\{.*\}", text, re.DOTALL).group(0))["checks"]
-    if not checks:
-        raise ValueError("no checks returned")
-    # The verdict is computed from the checks, not taken from the judge.
-    lines = ["PASS" if all(check.get("pass") is True for check in checks) else "FAIL"]
+    data = json.loads(re.search(r"\{.*\}", text, re.DOTALL).group(0))
+    checks = data["checks"]
+    if len(checks) != int(sys.argv[2]):
+        raise ValueError(f"{len(checks)} checks returned for a rubric of {sys.argv[2]}")
+    # The verdict is computed from the checks; a judge that contradicts its own checks is not trusted.
+    verdict = "PASS" if all(check.get("pass") is True for check in checks) else "FAIL"
+    if data.get("verdict") != verdict:
+        raise ValueError(f"verdict {data.get('verdict')!r} contradicts the checks ({verdict})")
+    lines = [verdict]
     for check in checks:
         lines.append(("  ok   " if check.get("pass") is True else "  FAIL ") + str(check.get("check", "")) + " — " + str(check.get("evidence", "")))
 except Exception as error:

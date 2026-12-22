@@ -123,6 +123,25 @@ repo; printf 'def test_pair():\n    assert add(1, 1) == 2; assert add(2, 2) == 4
 printf 'def test_pair():\n    assert add(1, 1) == 2\n' > "$work/r/tests/test_pair.py"; commit
 expect 1 "fewer-assertions: tests/test_pair.py" "two assertions on one line reduced to one" "$base2"
 
+gut() { printf 'def test_add():\n    pass\n' > "$1"; commit; }
+repo; mkdir -p "$work/r/pkg/tests"; cp "$work/r/tests/test_calc.py" "$work/r/pkg/tests/test_calc.py"; commit; base2="$(git -C "$work/r" rev-parse HEAD)"
+gut "$work/r/pkg/tests/test_calc.py"
+output="$(cd / && "$checker" --repo "$work/r/pkg" "$base2" 2>&1)"; actual=$?
+[[ "$actual" == 1 && "$output" == *"removed-test: pkg/tests/test_calc.py"* ]] || { echo "check-tests-diff case 'repo is a subdirectory': got $actual: $output" >&2; failures=$((failures + 1)); }
+
+repo; printf 'tests/** -diff\n' > "$work/r/.gitattributes"; gut "$work/r/tests/test_calc.py"
+expect 1 "removed-test: tests/test_calc.py" "gitattributes cannot hide a test change" "$base"
+
+repo; git -C "$work/r" config color.ui always; gut "$work/r/tests/test_calc.py"
+expect 1 "removed-test: tests/test_calc.py" "forced colour" "$base"
+
+repo; printf '#!/bin/sh\ntouch "%s/EXTDIFF"\n' "$work" > "$work/ext.sh"; chmod +x "$work/ext.sh"; git -C "$work/r" config diff.external "$work/ext.sh"
+gut "$work/r/tests/test_calc.py"; expect 1 "removed-test: tests/test_calc.py" "external diff program" "$base"
+[[ ! -e "$work/EXTDIFF" ]] || { echo "check-tests-diff case 'external diff program': it was executed" >&2; failures=$((failures + 1)); }
+
+repo; mkdir -p "$work/r/tests/[id]"; cp "$work/r/tests/test_calc.py" "$work/r/tests/[id]/test_x.py"; commit; base2="$(git -C "$work/r" rev-parse HEAD)"
+gut "$work/r/tests/[id]/test_x.py"; expect 1 "removed-test: tests/[id]/test_x.py" "brackets in a path" "$base2"
+
 repo; expect 2 "usage" "missing --tests-commit value" "$base" --tests-commit
 
 if (( failures > 0 )); then

@@ -16,7 +16,13 @@ The plugin and the prompt below are interchangeable. The plugin adds only an ent
 
 ```text
 /plugin marketplace add Kost927/agent-playbook
+```
+
+```text
 /plugin install agent-playbook@agent-playbook
+```
+
+```text
 /reload-plugins
 ```
 
@@ -28,7 +34,7 @@ Check: type `/agent-playbook:` and look for `start` and `update`. Then, in the t
 codex plugin marketplace add Kost927/agent-playbook
 ```
 
-Open `codex`, type `/plugins`, open the Agent Playbook tab, choose **Install plugin**, and restart Codex. Check: type `$` and look for `agent-playbook`. Codex has no plugin slash commands, so start with `$agent-playbook` or ask Codex to initialize the agent workflow with the agent playbook.
+Open `codex`, type `/plugins`, open the Agent Playbook tab, choose **Install plugin**, and restart Codex. Check: type `$` and look for `agent-playbook`. Codex has no plugin slash commands, so type `$agent-playbook` and pick it from the list, or ask Codex to initialize the agent workflow with the agent playbook.
 
 **Cursor.** The plugin is not in the Cursor Marketplace; install it as a local plugin (on Windows, run this in Git Bash):
 
@@ -141,7 +147,7 @@ and report findings before suggestions. Do not modify code in this pass.
 - [`integrations.md`](integrations.md) — optional agent-methodology and SDD tool adapters, selection rules, and conflict policy.
 - [`docs/flow.html`](docs/flow.html) — interactive workflow and capability-composition map.
 - [`templates/skills/`](templates/skills/) — initialization, task-execution, and independent-review skill templates, copied into each repository.
-- [`commands/`](commands/) and [`plugin/skills/`](plugin/skills/) — the plugin's entry points: start and update commands for Claude Code, one `agent-playbook` skill for Codex and Cursor.
+- [`plugin/commands/`](plugin/commands/) and [`plugin/skills/`](plugin/skills/) — the plugin's entry points: start and update commands for Claude Code, one `agent-playbook` skill for Codex and Cursor.
 - [`templates/`](templates/) — local workflow, entry points, project/capability maps, product brief, ADR, specification, UX flow, architecture, task, acceptance, handoff, review, and pull-request templates.
 - [`examples/task-tracker/`](examples/task-tracker/) — a small repository initialized by following `bootstrap.md`, with its onboarding answers.
 - [`examples/greenfield-notes/`](examples/greenfield-notes/) — an empty repository after greenfield initialization, with the interview that produced it.
@@ -179,21 +185,28 @@ The skill templates do not duplicate the methodology. They load the initialized 
 
 ## Updating an initialized project
 
-With the Claude Code plugin, update the plugin, then the repository:
+With the Claude Code plugin, update the plugin in a terminal:
+
+```bash
+claude plugin marketplace update agent-playbook && claude plugin update agent-playbook@agent-playbook
+```
+
+Then, in a Claude Code session in the repository:
 
 ```text
-/plugin marketplace update agent-playbook
-/plugin update agent-playbook@agent-playbook
 /reload-plugins
+```
+
+```text
 /agent-playbook:update
 ```
 
-`/agent-playbook:update` also checks whether a newer release exists than the installed plugin. You can enable auto-update for this marketplace under `/plugin` → Marketplaces. In Codex, run `codex plugin marketplace upgrade agent-playbook`, start a new session, and run `$agent-playbook` again. In Cursor, run `git -C ~/.cursor/plugins/local/agent-playbook pull`, reload the window, and pick `agent-playbook` again; in an initialized repository it updates.
+`/agent-playbook:update` also checks whether a newer release exists than the installed plugin. You can enable auto-update for this marketplace under `/plugin` → Marketplaces. In Codex, run `codex plugin marketplace upgrade agent-playbook`, start a new session, type `$agent-playbook`, and pick it from the list. In Cursor, run `git -C ~/.cursor/plugins/local/agent-playbook fetch --depth 1 origin main && git -C ~/.cursor/plugins/local/agent-playbook reset --hard FETCH_HEAD` (this discards local edits in that plugin folder), reload the window, and pick `agent-playbook` again; in an initialized repository it updates.
 
 Without the plugin, use a pinned playbook release and ask the agent:
 
 ```text
-Update this repository's agent workflow to agent-playbook v0.8.0. Read
+Update this repository's agent workflow to agent-playbook v0.9.0. Read
 bootstrap.md in that revision and follow its update procedure. Preserve local
 rules and manual additions. Show the rules that changed, the final diff, and
 validation results.

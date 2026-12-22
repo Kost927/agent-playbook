@@ -10,7 +10,7 @@ description: Initialize or update this repository's local agent workflow from th
 > - Send the checkpoint summary as its own message, then ask. Approval is a quoted human reply; silence or an unanswered question never is.
 > - On Standard/Full, write no implementation code before its tests commit; commit only when the owner's rules allow it.
 > - Start no service, container, virtual machine, or desktop application, and pull no image, beyond the project map's start and verified test commands without explicit approval.
-> - On Standard/Full, push only the reviewed commit: anything added after review gets a short review or the owner's explicit acceptance first.
+> - On Standard/Full, push only the reviewed commit, plus later commits that change only the task's own records (card, review report, handoff, acceptance Results); anything else added after review gets a short review or the owner's explicit acceptance first.
 > - When you hand over a squash message or pull request text, give it in full in the chat, never as a file path.
 <!-- agent-playbook:stop-rules:end -->
 
@@ -26,7 +26,7 @@ Read the source playbook's `bootstrap.md` in full and follow it as the authorita
 
 - Inspect existing repository instructions, worktree changes, architecture boundaries, commands, CI, and representative examples before editing.
 - Create or safely reconcile `AGENTS.md`, `CLAUDE.md`, `docs/agent/workflow.md`, `docs/agent/project-map.md`, and `docs/agent/capability-map.md` as directed by `bootstrap.md`.
-- Create `docs/agent/integrations.md` only when an integration is active or approved.
+- Create `docs/agent/integrations.md` only when an integration is active or approved, or an owner decision (audit permission, audit finding, or tool recommendation) was recorded.
 - In a greenfield repository, interview the human, then create `docs/agent/product-brief.md`, the stack ADR (default `docs/adr/0001-stack.md`), maps with `planned` entries, and a scaffolding task card as directed by `greenfield.md`.
 - Install project-local execution skills for the coding agents already configured in this repository, using the source templates under the playbook's `templates/skills/` directory.
 - Preserve manual content and more specific repository rules.

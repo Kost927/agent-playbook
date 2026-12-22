@@ -42,7 +42,11 @@ def fail(message):
 
 
 def git(*args, check=True):
-    result = subprocess.run(["git", "-c", "core.quotePath=false", "-C", repo, *args],
+    if args[0] == "diff":
+        # The target's own diff settings and .gitattributes must not hide a change or run a program.
+        args = ("diff", "--no-ext-diff", "--no-textconv", "--no-color", "--text", *args[1:])
+    result = subprocess.run(["git", "--literal-pathspecs", "-c", "core.quotePath=false", "-c", "core.fsmonitor=false",
+                             "-c", "diff.noprefix=false", "-C", repo, *args],
                             capture_output=True, text=True, encoding="utf-8", errors="replace")
     if check and result.returncode != 0:
         fail(f"git {' '.join(args)} failed: {result.stderr.strip()}")
@@ -103,6 +107,8 @@ def line_findings(old, new, path, old_path=None):
 
 
 try:
+    # Changed paths are printed relative to the repository root, so run every command from there.
+    repo = git("rev-parse", "--show-toplevel").stdout.rstrip("\n")
     for ref in [base_ref, head] + ([tests_commit] if tests_commit else []):
         if git("rev-parse", "--verify", "--quiet", ref + "^{commit}", check=False).returncode != 0:
             fail(f"unknown commit {ref!r}")

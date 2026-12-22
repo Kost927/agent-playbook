@@ -4,6 +4,7 @@ Route: `Standard`
 Status: `ready`  
 Approved: `pending — checkpoint sent, no reply yet`  
 Tests commit: `not yet created`  
+Human-facing change: `no — machine-readable output for scripts; what people read stays unchanged`  
 Acceptance plan commit: `n/a`  
 Acceptance plan hash: `n/a`
 

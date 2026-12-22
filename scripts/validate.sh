@@ -15,9 +15,8 @@ required_files=(
   docs/flow.html
   .claude-plugin/marketplace.json
   .claude-plugin/plugin.json
-  plugin.json
   .agents/plugins/marketplace.json
-  commands/start.md
+  plugin/commands/start.md
   scripts/check-task.sh
   scripts/sync-stop-rules.py
   templates/stop-rules.md
@@ -27,7 +26,7 @@ required_files=(
   evals/README.md
   .cursor-plugin/plugin.json
   .codex-plugin/plugin.json
-  commands/update.md
+  plugin/commands/update.md
   templates/skills/initialize-agent-workflow/SKILL.md
   templates/skills/execute-task-workflow/SKILL.md
   templates/skills/review-task/SKILL.md
@@ -70,14 +69,34 @@ from urllib.parse import unquote
 root = Path(sys.argv[1])
 link_pattern = re.compile(r"(?<!!)\[[^]]+\]\(([^)]+)\)")
 errors = []
+anchors = {}
+
+
+def anchors_of(path):
+    """GitHub's heading anchors for a Markdown file."""
+    if path not in anchors:
+        found, counts = set(), {}
+        body = re.sub(r"^(```|~~~).*?^\1", "", path.read_text(encoding="utf-8"), flags=re.DOTALL | re.MULTILINE)
+        for heading in re.findall(r"^#{1,6}\s+(.+?)\s*#*$", body, re.MULTILINE):
+            heading = re.sub(r"\[([^]]*)\]\([^)]*\)", r"\1", heading)
+            slug = re.sub(r"[^\w\- ]", "", heading.lower()).replace(" ", "-")
+            found.add(f"{slug}-{counts[slug]}" if slug in counts else slug)
+            counts[slug] = counts.get(slug, 0) + 1
+        anchors[path] = found
+    return anchors[path]
+
 
 for document in sorted(root.rglob("*.md")):
-    if ".git" in document.parts or ".superpowers" in document.parts or document.is_relative_to(root / "evals" / "results"):
+    if ".git" in document.parts or ".superpowers" in document.parts or any(document.is_relative_to(root / local) for local in ("evals/results", "docs/superpowers")):
         continue
     text = document.read_text(encoding="utf-8")
     for raw_target in link_pattern.findall(text):
         target = raw_target.strip().split(maxsplit=1)[0].strip("<>")
-        if target.startswith(("http://", "https://", "mailto:", "#")):
+        if target.startswith(("http://", "https://", "mailto:")):
+            continue
+        if target.startswith("#"):
+            if target[1:] not in anchors_of(document):
+                errors.append(f"{document.relative_to(root)}: missing anchor: {target}")
             continue
         path_text = unquote(target.split("#", 1)[0])
         if not path_text:
@@ -90,6 +109,8 @@ for document in sorted(root.rglob("*.md")):
             continue
         if not resolved.exists():
             errors.append(f"{document.relative_to(root)}: missing link target: {target}")
+        elif "#" in target and resolved.suffix == ".md" and target.split("#", 1)[1] not in anchors_of(resolved):
+            errors.append(f"{document.relative_to(root)}: missing anchor: {target}")
 
 for skill_file in sorted((root / "templates" / "skills").glob("*/SKILL.md")):
     text = skill_file.read_text(encoding="utf-8")
@@ -177,7 +198,7 @@ if "<TASK_ARTIFACTS_PATH>" in (root / "templates/local-workflow.md").read_text(e
 
 context_rules = {
     "workflow.md": ["## Context and models", "artifacts on disk", "context isolation", "implementer's narrative", "deep", "different model family", "session default", "record the approval", "On Standard and Full routes, tests come from a different context"],
-    "templates/local-workflow.md": ["Context and models", "artifacts on disk", "different model family", "| Role | Tier | Model |", "never guess model names", "return to the artifacts", "record the approval"],
+    "templates/local-workflow.md": ["Human-facing change", "Context and models", "artifacts on disk", "different model family", "| Role | Tier | Model |", "never guess model names", "return to the artifacts", "record the approval"],
     "bootstrap.md": ["keep the repository's model roster"],
     "templates/review-report.md": ["Implementer: ", "Reviewer: "],
     "templates/handoff.md": ["Start a fresh session"],
@@ -196,8 +217,9 @@ for rule_file, phrases in context_rules.items():
             errors.append(f"{rule_file}: missing context rule: {phrase}")
 
 process_rules = {
-    "templates/local-workflow.md": ["git clone --depth 1 --branch <revision>", "full 40 characters", "ask the human before recording", "split into phases", "final fresh-context review of the whole branch", "git hash-object --stdin"],
-    "workflow.md": ["read-only clone at the pinned revision", "split into phases", "final fresh-context review of the whole branch", "git hash-object --stdin"],
+    "templates/local-workflow.md": ["git clone --depth 1 --branch <revision>", "full 40 characters", "ask the human before recording", "split into phases", "final fresh-context review of the whole branch", "Acceptance plan hash"],
+    "templates/acceptance.md": ["git hash-object --stdin"],
+    "workflow.md": ["read-only clone at the pinned revision", "split into phases", "final fresh-context review of the whole branch", "templates/acceptance.md"],
     "templates/skills/review-task/SKILL.md": ["ask the human before recording", "whole branch", "Acceptance plan hash"],
     "bootstrap.md": ["full 40-character commit SHA"],
     "roles/reviewer.md": ["ask the human before recording", "Acceptance plan hash"],
@@ -227,8 +249,9 @@ chat_rules = {
     "bootstrap.md": ["Full checks", "hooks that run checks"],
 }
 merge_rules = {
-    "templates/local-workflow.md": ["merge_request.create", "gh pr create", "cannot see a squash merge", "repeat the squash commit message in full", "Phase reviews", "the hook does not run", "start a service, container", "finishes before review starts", "approval question goes in a later", "An unanswered question", "light variant", "not in the task folder"],
-    "workflow.md": ["merge_request.create", "gh pr create", "cannot see a squash merge", "repeat the squash commit message in full", "Phase reviews", "the hook does not run", "start a service, container", "finishes before review starts", "approval question goes in a later", "An unanswered question", "light variant", "not in the task folder", "apply to the final run"],
+    "templates/pr-body.md": ["merge_request.create", "gh pr create", "glab mr merge --squash", "gh pr merge --squash"],
+    "templates/local-workflow.md": ["cannot see a squash merge", "repeat the squash commit message in full", "Phase reviews", "the hook does not run", "start a service, container", "finishes before review starts", "approval question goes in a later", "An unanswered question", "light variant", "not in the task folder"],
+    "workflow.md": ["cannot see a squash merge", "repeat the squash commit message in full", "Phase reviews", "the hook does not run", "start a service, container", "finishes before review starts", "approval question goes in a later", "An unanswered question", "light variant", "not in the task folder", "apply to the final run"],
     "templates/skills/execute-task-workflow/SKILL.md": ["merge_request.create", "light variant", "finishes before review starts", "start a service, container"],
     "templates/skills/review-task/SKILL.md": ["Phase reviews"],
     "roles/reviewer.md": ["Phase reviews"],
@@ -237,16 +260,16 @@ merge_rules = {
     "audit.md": ["Lint scans task artifacts"],
 }
 v07_rules = {
-    "templates/task.md": ["Approved:"],
+    "templates/task.md": ["Approved:", "Human-facing change:"],
     "roles/implementer.md": ["Approved:", "refuse"],
     "templates/skills/execute-task-workflow/SKILL.md": ["### What I did", "### Run next", "Reviewed at", "check-task.sh"],
-    "workflow.md": ["Approved:", "check-task.sh", "git commit -- <paths>", "stop and wait"],
+    "workflow.md": ["Approved:", "Human-facing change", "check-task.sh", "git commit -- <paths>", "stop and wait"],
     "templates/local-workflow.md": ["### What I did", "### Run next", "Approved:", "check-task.sh", "git commit -- <paths>", "stop and wait", "## Languages", "Conversation language"],
     "bootstrap.md": ["Conversation language", ".cursor-plugin/plugin.json"],
     "README.md": ["~/.cursor/plugins/local/agent-playbook"],
 }
 # Keep rule files from growing and repeating themselves.
-word_budgets = {"workflow.md": 5700, "templates/local-workflow.md": 3650, "bootstrap.md": 2850, "onboarding.md": 1240, "audit.md": 1280, "integrations.md": 1680, "greenfield.md": 800}
+word_budgets = {"workflow.md": 5700, "templates/local-workflow.md": 3650, "bootstrap.md": 2950, "onboarding.md": 1240, "audit.md": 1280, "integrations.md": 1680, "greenfield.md": 800}
 word_budgets.update({str(p.relative_to(root)): 1350 for p in root.glob("templates/skills/*/SKILL.md")})
 word_budgets.update({str(p.relative_to(root)): 930 for p in root.glob("roles/*.md")})
 for rule_file, budget in word_budgets.items():
@@ -265,7 +288,7 @@ for rule_file, budget in word_budgets.items():
 for skill_file in root.glob("templates/skills/*/SKILL.md"):
     if not re.fullmatch(r"[a-z0-9-]+", skill_file.parent.name):
         errors.append(f"{skill_file.relative_to(root)}: skill directory names use lowercase letters, digits, and hyphens")
-for described in list(root.glob("templates/skills/*/SKILL.md")) + list(root.glob("commands/*.md")):
+for described in list(root.glob("templates/skills/*/SKILL.md")) + list(root.glob("plugin/commands/*.md")):
     match = re.search(r"^description:\s*(.+)$", described.read_text(encoding="utf-8"), re.MULTILINE)
     if not match or len(match.group(1)) > 1000:
         errors.append(f"{described.relative_to(root)}: description missing or over 1000 characters")
@@ -519,8 +542,6 @@ if [[ ! -f "$example_root/ONBOARDING.md" ]]; then
 fi
 "$repository_root/scripts/check-target.sh" --no-skills --agents claude,codex "$example_root"
 
-bash "$repository_root/tests/check-target/run.sh"
-bash "$repository_root/tests/audit-ai-setup/run.sh"
 for example in task-tracker greenfield-notes; do
   if ! audit_output="$("$repository_root/scripts/audit-ai-setup.sh" "$repository_root/examples/$example")"; then
     echo "$audit_output" >&2
@@ -563,9 +584,26 @@ if errors:
     raise SystemExit(1)
 PY
 
-bash "$repository_root/tests/check-tests-diff/run.sh"
-bash "$repository_root/tests/check-task/run.sh"
+# The suites are independent, so they run at the same time; each prints its own failures.
+suite_pids=()
+suite_names=(check-target audit-ai-setup check-tests-diff check-task evals)
+for suite in "${suite_names[@]}"; do
+  bash "$repository_root/tests/$suite/run.sh" &
+  suite_pids+=("$!")
+done
+suites_failed=0
+for index in "${!suite_pids[@]}"; do
+  wait "${suite_pids[$index]}" || { echo "tests/${suite_names[$index]}/run.sh failed" >&2; suites_failed=1; }
+done
+[[ "$suites_failed" == 0 ]] || exit 1
+python3 -I -c 'import ast, sys; ast.parse(open(sys.argv[1], encoding="utf-8").read())' "$repository_root/evals/transcript.py"
 python3 "$repository_root/scripts/sync-stop-rules.py" --check
+for entry in plugin.json commands; do
+  if [[ -e "$repository_root/$entry" ]]; then
+    echo "A root $entry would be read by Codex or Cursor instead of, or next to, the plugin's own manifest; keep entry points in plugin/" >&2
+    exit 1
+  fi
+done
 if [[ -e "$repository_root/skills" ]]; then
   echo "A root skills/ directory would make the plugin ship the workflow skills next to each repository's own copies; keep skill templates in templates/skills/ and plugin entry skills in plugin/skills/" >&2
   exit 1
@@ -609,30 +647,40 @@ from pathlib import Path
 root = Path(sys.argv[1])
 errors = []
 manifests = {}
-for name in (".claude-plugin/marketplace.json", ".claude-plugin/plugin.json", "plugin.json", ".codex-plugin/plugin.json", ".cursor-plugin/plugin.json", ".agents/plugins/marketplace.json"):
+for name in (".claude-plugin/marketplace.json", ".claude-plugin/plugin.json", ".codex-plugin/plugin.json", ".cursor-plugin/plugin.json", ".agents/plugins/marketplace.json"):
     try:
         manifests[name] = json.loads((root / name).read_text(encoding="utf-8"))
     except (OSError, ValueError) as error:
         errors.append(f"{name}: unreadable plugin manifest ({error})")
 if not errors:
-    for name in (".claude-plugin/plugin.json", "plugin.json", ".codex-plugin/plugin.json", ".cursor-plugin/plugin.json"):
+    for name in (".claude-plugin/plugin.json", ".codex-plugin/plugin.json", ".cursor-plugin/plugin.json"):
         if manifests[name].get("name") != "agent-playbook":
             errors.append(f"{name}: plugin name must be agent-playbook")
     for name in (".claude-plugin/marketplace.json", ".agents/plugins/marketplace.json"):
         entries = [p for p in manifests[name].get("plugins", []) if p.get("name") == "agent-playbook"]
         if manifests[name].get("name") != "agent-playbook" or len(entries) != 1:
             errors.append(f"{name}: marketplace must be named agent-playbook and list the agent-playbook plugin once")
-    versions = {manifests[name].get("version") for name in (".claude-plugin/plugin.json", "plugin.json", ".codex-plugin/plugin.json", ".cursor-plugin/plugin.json")}
+    versions = {manifests[name].get("version") for name in (".claude-plugin/plugin.json", ".codex-plugin/plugin.json", ".cursor-plugin/plugin.json")}
     readme = re.search(r"agent-playbook v(\d+\.\d+\.\d+)\. Read", (root / "README.md").read_text(encoding="utf-8"))
     if len(versions) != 1 or None in versions:
         errors.append(f"plugin manifests disagree on version: {sorted(map(str, versions))}")
     elif not readme or readme.group(1) not in versions:
         errors.append("README update prompt version must equal the plugin manifest version")
+    else:
+        for example in ("task-tracker", "greenfield-notes"):
+            if f"Playbook revision: `v{readme.group(1)}`" not in (root / "examples" / example / "docs/agent/workflow.md").read_text(encoding="utf-8"):
+                errors.append(f"examples/{example}: Playbook revision must be the release v{readme.group(1)}")
+    # A list of files or an object also passes `claude plugin validate`, but installs no commands.
+    if manifests[".claude-plugin/plugin.json"].get("commands") != "./plugin/commands/":
+        errors.append('.claude-plugin/plugin.json: "commands" must be the directory "./plugin/commands/"')
+    for name in (".codex-plugin/plugin.json", ".cursor-plugin/plugin.json"):
+        if manifests[name].get("skills") != "./plugin/skills/":
+            errors.append(f'{name}: "skills" must be "./plugin/skills/"')
 for command in ("start", "update"):
-    text = (root / "commands" / f"{command}.md").read_text(encoding="utf-8")
+    text = (root / "plugin" / "commands" / f"{command}.md").read_text(encoding="utf-8")
     for phrase in ("disable-model-invocation: true", "${CLAUDE_PLUGIN_ROOT}/bootstrap.md"):
         if phrase not in text:
-            errors.append(f"commands/{command}.md: missing {phrase}")
+            errors.append(f"plugin/commands/{command}.md: missing {phrase}")
 if errors:
     print("\n".join(errors), file=sys.stderr)
     raise SystemExit(1)

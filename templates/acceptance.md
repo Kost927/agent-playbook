@@ -9,6 +9,14 @@ Test account or mode: `<account name or test mode; never a real customer account
 
 Written by the test author from the acceptance criteria before implementation and committed before the implementation commit (with the tests, or alone when there is no test runner; when task artifacts are not committed, its hash goes in that commit's message instead, as the local workflow describes). Neither the implementer nor the tester edits this section; a wrong step is escalated and fixed in a new plan-only commit.
 
+When task artifacts are not committed, compute the `Acceptance plan hash` in the task folder with:
+
+```sh
+tr -d '\r' < acceptance.md | sed -n '/^## Plan *$/,/^## Results *$/p' | git hash-object --stdin
+```
+
+Both headings must exist: `e69de29bb2d1d6434b8b29ae775ad8c2e48c5391` is the hash of empty input and is invalid. Any edit between them, including re-aligning the table, changes the hash.
+
 | AC | Steps | Expected observable result |
 | --- | --- | --- |
 | `<AC-ID>` | `<numbered steps a person or browser tool can follow>` | `<what is seen, in the user's terms>` |

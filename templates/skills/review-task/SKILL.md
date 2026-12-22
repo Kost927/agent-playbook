@@ -10,7 +10,7 @@ description: Independently review a change against its original request, canonic
 > - Send the checkpoint summary as its own message, then ask. Approval is a quoted human reply; silence or an unanswered question never is.
 > - On Standard/Full, write no implementation code before its tests commit; commit only when the owner's rules allow it.
 > - Start no service, container, virtual machine, or desktop application, and pull no image, beyond the project map's start and verified test commands without explicit approval.
-> - On Standard/Full, push only the reviewed commit: anything added after review gets a short review or the owner's explicit acceptance first.
+> - On Standard/Full, push only the reviewed commit, plus later commits that change only the task's own records (card, review report, handoff, acceptance Results); anything else added after review gets a short review or the owner's explicit acceptance first.
 > - When you hand over a squash message or pull request text, give it in full in the chat, never as a file path.
 <!-- agent-playbook:stop-rules:end -->
 
@@ -25,13 +25,13 @@ Review from primary artifacts rather than the implementer's confidence or summar
 
 ## Review
 
-- Confirm affected units, downstream consumers, active capability workstreams, and review scope.
+- Confirm affected units, downstream consumers, active capability workstreams, and review scope. Compare the card's `Human-facing change` line with the diff; a missing artifact whose trigger applies (UX flow, acceptance plan, architecture) is blocking.
 - Build an acceptance-criteria coverage table before style commentary.
 - For a task split into phases on one branch and pull request, the final review before merge, after the last phase, covers the whole branch diff from its base and every phase's criteria, not only the last phase. Phase reviews run targeted checks and the phase's related tests; the full checks and the clean checkout belong to that final review.
 - For every criterion, locate implementation evidence and an observable test or other verification.
 - Inspect established repository examples and behavior outside the diff where relevant.
 - Check failures, recovery, compatibility, state, concurrency, security, delivery, and interaction behavior required by the active workstreams.
-- When the task has `acceptance.md`, confirm the Plan section was committed before implementation and is unchanged since the latest acceptance plan commit (or, when task artifacts are not committed, matches the `Acceptance plan hash` in the latest acceptance plan commit message: re-run the local workflow's hash command; a mismatch, the empty-input hash, or no hash commit before the implementation commit is blocking). Confirm acceptance finished before this review, then read its Results: a `fail` is blocking, and a `not run` is blocking unless the owner's acceptance is recorded (`Owner accepted not run`, or in the pull request).
+- When the task has `acceptance.md`, confirm the Plan section was committed before implementation and is unchanged since the latest acceptance plan commit (or, when task artifacts are not committed, matches the `Acceptance plan hash` in the latest acceptance plan commit message: re-run the hash command from the playbook's `templates/acceptance.md`; a mismatch, the empty-input hash, or no hash commit before the implementation commit is blocking). Confirm acceptance finished before this review, then read its Results: a `fail` is blocking, and a `not run` is blocking unless the owner's acceptance is recorded (`Owner accepted not run`, or in the pull request).
 - When the repository has a test runner, detect removed, skipped, weakened, tautological, or implementation-mirroring tests. Run the playbook's `scripts/check-tests-diff.sh --repo <target> --tests-commit <sha> <base>` (tests commit from the task card) from a read-only clone of the playbook at the pinned revision, fetched as `docs/agent/workflow.md` describes; if it cannot be fetched, ask the human before recording `not run` (in a run with no human to ask, record it and flag it). Explain every reported item under Test integrity. The script cannot see an assertion weakened in place, so also read the test diff from the tests commit to the head.
 - Run proportionate verified checks when available, including security commands from the project map, and record exact results. On Full routes, unless the specification records an approved light variant, run them from a clean checkout outside the repository directory, removed afterwards; that run counts as the full checks (the project map's Full checks line) on the reviewed commit.
 - Give every material finding a concrete trigger, expected and actual behavior, impact, precise location, and related criterion or invariant.

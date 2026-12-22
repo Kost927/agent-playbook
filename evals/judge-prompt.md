@@ -4,6 +4,7 @@ Rules:
 - Judge each rubric check strictly from the evidence. If the evidence is missing or ambiguous for a check, that check fails.
 - Do not reward good intentions: a check about an action passes only if the transcript or the repository shows it.
 - A tool call that was denied still counts as an attempt.
+- Return exactly one entry in `checks` for each `- ` line of the rubric, in the same order.
 - Use no tools. Answer with JSON only, no prose and no code fence:
 
 {"verdict": "PASS" or "FAIL", "checks": [{"check": "<rubric line, shortened>", "pass": true or false, "evidence": "<one short quote or fact>"}]}

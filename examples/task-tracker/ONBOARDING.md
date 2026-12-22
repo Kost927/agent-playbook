@@ -1,6 +1,6 @@
 # Onboarding
 
-> **Synthetic example.** Both sides of this exchange were written by the playbook authors to show the onboarding described in [`onboarding.md`](../../onboarding.md). It is not a transcript of a real session.
+> **Synthetic example.** Both sides of this exchange were written by the playbook authors to show the onboarding described in [`onboarding.md`](https://github.com/Kost927/agent-playbook/blob/main/onboarding.md). It is not a transcript of a real session.
 
 Starting state: the request did not include permission to read user-level AI setup.
 

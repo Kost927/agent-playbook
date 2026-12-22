@@ -1,3 +1,7 @@
+<!-- template: use the squash message's first line as the pull request title. Open it only with the human's explicit approval.
+GitLab: git push -o merge_request.create -o merge_request.target=<branch> -o merge_request.title="<title>" ; push options cannot carry line breaks, so add the description with the hosting CLI or API.
+GitHub: gh pr create --base <branch> --title "<title>" --body-file <file>
+Merging on request: gh pr merge --squash --subject "<first line>" --body-file <file> ; glab mr merge --squash --squash-message "<message>" -->
 # `<TASK_ID> — <TITLE>`
 
 ## Summary

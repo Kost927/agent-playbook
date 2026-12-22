@@ -16,7 +16,7 @@ This document tells an agent how to initialize or update the workflow in a targe
   - Revision: the release tag when the commit used is exactly a tagged release (compare it with `git ls-remote --tags <source> 'v*'`; for an annotated tag, use its `^{}` line); otherwise the full 40-character commit SHA.
 - When started from an installed agent-playbook plugin (`/agent-playbook:start` or `/agent-playbook:update` in Claude Code, or the plugin's `agent-playbook` skill in Codex or Cursor; Cursor's manifest is `.cursor-plugin/plugin.json`), the plugin directory is the playbook: read every playbook path from it instead of cloning, record the source `https://github.com/Kost927/agent-playbook` and the revision `v<version>` from the plugin manifest, and treat the current working directory as the target. The plugin provides only these entry points; the workflow skills are installed into the repository exactly as on a prompt-started run, so the two ways are interchangeable.
 - A repeated run against the same playbook revision and repository state must produce no diff.
-- Date and commit fields (`Last verified against commit`, `Verified on`, `Last reconciled`) change only when other content of the same file changes in that run. `Playbook revision` always records the pinned playbook revision. `Last verified against commit` is the target repository `HEAD` at verification time; if the worktree has uncommitted changes, note that under unknowns.
+- Date and commit fields (`Last verified against commit`, `Verified on`, `Last reconciled`) change only when other content of the same file changes in that run. `Playbook revision` always records the pinned playbook revision. `Last verified against commit` is the target repository `HEAD` at verification time; on a branch that may be squashed or rebased, use its merge base with the default branch. Replace a recorded SHA that git can no longer resolve. If the worktree has uncommitted changes, note that under unknowns.
 
 ## Initialization algorithm
 
@@ -77,7 +77,7 @@ At minimum, initialize:
 - `docs/agent/project-map.md` — verified structure and commands based on [`templates/project-map.md`](templates/project-map.md);
 - `docs/agent/capability-map.md` — applicable workstreams based on [`templates/capability-map.md`](templates/capability-map.md).
 - `docs/agent/product-brief.md` and the stack ADR — greenfield only, as described in [`greenfield.md`](greenfield.md). The ADR goes to `docs/adr/0001-stack.md` unless the repository already has an ADR location and numbering, which then win;
-- `docs/agent/integrations.md` — only when an external workflow tool is already present or explicitly approved, or onboarding recorded a tool recommendation answer, based on [`templates/integration-map.md`](templates/integration-map.md).
+- `docs/agent/integrations.md` — only when an external workflow tool is already present or explicitly approved, or the owner answered a tool recommendation, the user-level audit permission, or an audit finding, based on [`templates/integration-map.md`](templates/integration-map.md).
 - project-local workflow skills for configured coding agents, sourced from [`templates/skills/`](templates/skills/).
 
 Add subsystem-specific documents only when the capability map shows that a distinct boundary needs more detail. Their names and contents should follow the repository's terminology, not predefined frontend/backend labels.
@@ -148,10 +148,10 @@ Report the playbook source and revision, files created or changed, evidence insp
 
 ## Update mode
 
-Use update mode when agent files already record a playbook revision.
+Use update mode when agent files already record a playbook revision. An update is not a routed task: it needs no task card or checkpoint. Show the diff and leave it uncommitted unless asked.
 
 1. Read the currently recorded source and revision.
-2. Read the requested new playbook revision and, before editing, identify process/template differences from the recorded one: compare both revisions in one full clone, since a shallow clone of the new tag lacks the old revision.
+2. Read the requested new playbook revision and, before editing, identify process/template differences from the recorded one: compare both revisions in one full clone, since a shallow clone of the new tag lacks the old revision. A SHA recorded before 2026-12-22 is in no release because the history was rewritten: fetch it directly, and if that fails, report the rule diff as unavailable.
 3. Re-scan target-repository facts that may have changed since initialization, and rerun the audit from [`audit.md`](audit.md) with the recorded user-level permission; report only findings not already decided.
 4. Re-check every `planned` entry; mark it `verified` with evidence, or keep or correct it and report it as a discrepancy. Do not silently delete it. Re-check `proposed` ADRs and report any still awaiting human confirmation.
 5. Update only marked managed sections and factual sections whose evidence changed. Add rows and lines the current project-map template has and the map lacks (for example targeted checks, Full checks, and Hooks that run checks), from repository evidence.
