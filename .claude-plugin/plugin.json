@@ -1,0 +1,11 @@
+{
+  "name": "agent-playbook",
+  "displayName": "Agent Playbook",
+  "version": "0.6.0",
+  "description": "Initialize and update a repository's agent workflow: risk-based routes, tests first, acceptance checks, and independent review.",
+  "author": { "name": "Kost927", "url": "https://github.com/Kost927" },
+  "homepage": "https://kost927.github.io/agent-playbook/",
+  "repository": "https://github.com/Kost927/agent-playbook",
+  "license": "MIT",
+  "keywords": ["workflow", "agents", "tests-first", "code-review", "onboarding"]
+}

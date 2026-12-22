@@ -11,6 +11,8 @@ Initialize the current target repository from the Agent Playbook without changin
 
 Use the playbook source and revision supplied by the user. If the target repository already records a source and revision in `docs/agent/workflow.md`, use those for update mode. Otherwise ask for the source only when it cannot be discovered from the invocation context.
 
+When this skill was loaded from an installed agent-playbook plugin (the directory two levels above this `SKILL.md` holds `bootstrap.md` and `.claude-plugin/plugin.json` or `plugin.json`), that directory is the playbook: use the source `https://github.com/Kost927/agent-playbook` and the revision `v<version>` from the plugin's `.claude-plugin/plugin.json` or `plugin.json`, and do not clone.
+
 Read the source playbook's `bootstrap.md` in full and follow it as the authoritative procedure. Read `integrations.md` only when external workflow tooling is detected or requested. Read `greenfield.md` when the repository is greenfield.
 
 ## Required outcomes

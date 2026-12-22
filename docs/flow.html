@@ -421,6 +421,12 @@
         </div>
         <pre><code id="prompt-text"></code></pre>
         <p data-i18n="promptNote"></p>
+        <div class="prompt-head">
+          <h3 data-i18n="pluginTitle"></h3>
+          <button type="button" class="copy" id="copy-plugin" data-i18n="copy"></button>
+        </div>
+        <pre><code id="plugin-text"></code></pre>
+        <p data-i18n="pluginNote"></p>
       </div>
       <div>
         <span class="field-label" id="init-label" data-i18n="initLabel"></span>
@@ -515,6 +521,11 @@
       { id: "rename-column", route: "full" }
     ];
     const ROUTE_NAMES = { direct: "Direct", fast: "Fast", standard: "Standard", full: "Full" };
+    const PLUGIN = [
+      "/plugin marketplace add Kost927/agent-playbook",
+      "/plugin install agent-playbook@agent-playbook",
+      "/agent-playbook:start"
+    ].join("\n");
     const PROMPT = [
       "Initialize the agent workflow for Claude Code, Codex, and Cursor in this",
       "repository using https://github.com/Kost927/agent-playbook.",
@@ -553,6 +564,8 @@
         "promptTitle": "Start here",
         "copy": "Copy",
         "copied": "Copied",
+        "pluginTitle": "Or install the Claude Code plugin",
+        "pluginNote": "Then /agent-playbook:update moves a repository to the installed plugin version; update the plugin first. In Codex, add the marketplace with codex plugin marketplace add Kost927/agent-playbook, install it from /plugins, and ask to initialize the agent workflow.",
         "promptNote": "Paste it into Claude Code, Codex, or Cursor opened in the target repository. Name only the agents you use. Drop the last line if the agent should not read your user-level setup; it will ask once instead.",
         "taskLabel": "Pick an example task",
         "whyPrefix": "Why ",
@@ -645,6 +658,8 @@
         "promptTitle": "Почни тут",
         "copy": "Копіювати",
         "copied": "Скопійовано",
+        "pluginTitle": "Або встанови плагін для Claude Code",
+        "pluginNote": "Далі /agent-playbook:update переводить репозиторій на встановлену версію плагіна; спершу онови плагін. У Codex додай marketplace командою codex plugin marketplace add Kost927/agent-playbook, встанови плагін через /plugins і попроси ініціалізувати agent workflow.",
         "promptNote": "Встав у Claude Code, Codex чи Cursor, відкритий у цільовому репозиторії. Залиш лише тих агентів, якими користуєшся. Прибери останній рядок, якщо агент не має читати твої глобальні налаштування; тоді він спитає один раз.",
         "taskLabel": "Обери приклад задачі",
         "whyPrefix": "Чому ",
@@ -737,6 +752,8 @@
         "promptTitle": "Начни здесь",
         "copy": "Копировать",
         "copied": "Скопировано",
+        "pluginTitle": "Или установи плагин для Claude Code",
+        "pluginNote": "Дальше /agent-playbook:update переводит репозиторий на установленную версию плагина; сначала обнови плагин. В Codex добавь marketplace командой codex plugin marketplace add Kost927/agent-playbook, установи плагин через /plugins и попроси инициализировать agent workflow.",
         "promptNote": "Вставь в Claude Code, Codex или Cursor, открытый в целевом репозитории. Оставь только тех агентов, которыми пользуешься. Убери последнюю строку, если агент не должен читать твои глобальные настройки; тогда он спросит один раз.",
         "taskLabel": "Выбери пример задачи",
         "whyPrefix": "Почему ",
@@ -840,6 +857,7 @@
       document.querySelectorAll("[data-i18n-html]").forEach((node) => { node.innerHTML = t()[node.dataset.i18nHtml]; });
       document.querySelectorAll("[data-i18n-label]").forEach((node) => node.setAttribute("aria-label", t()[node.dataset.i18nLabel]));
       $("prompt-text").textContent = PROMPT;
+      $("plugin-text").textContent = PLUGIN;
     }
 
     function renderInit() {
@@ -938,13 +956,13 @@
       renderTasks();
       renderRoute();
     }));
-    $("copy-prompt").addEventListener("click", async () => {
-      const button = $("copy-prompt");
+    const copyButton = (buttonId, textId, text) => $(buttonId).addEventListener("click", async () => {
+      const button = $(buttonId);
       try {
-        await navigator.clipboard.writeText(PROMPT);
+        await navigator.clipboard.writeText(text);
       } catch (error) {
         const range = document.createRange();
-        range.selectNodeContents($("prompt-text"));
+        range.selectNodeContents($(textId));
         const selection = window.getSelection();
         selection.removeAllRanges();
         selection.addRange(range);
@@ -953,6 +971,8 @@
       button.textContent = t().copied;
       setTimeout(() => { button.textContent = t().copy; }, 1600);
     });
+    copyButton("copy-prompt", "prompt-text", PROMPT);
+    copyButton("copy-plugin", "plugin-text", PLUGIN);
 
     renderAll();
   </script>

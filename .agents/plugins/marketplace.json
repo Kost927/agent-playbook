@@ -1,0 +1,12 @@
+{
+  "name": "agent-playbook",
+  "interface": { "displayName": "Agent Playbook" },
+  "plugins": [
+    {
+      "name": "agent-playbook",
+      "source": { "source": "local", "path": "./" },
+      "policy": { "installation": "AVAILABLE" },
+      "category": "Coding"
+    }
+  ]
+}

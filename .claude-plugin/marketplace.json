@@ -1,0 +1,14 @@
+{
+  "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
+  "name": "agent-playbook",
+  "owner": { "name": "Kost927" },
+  "description": "Agent Playbook: initialize a repository's agent workflow and run tasks through risk-based routes, tests first, and independent review.",
+  "plugins": [
+    {
+      "name": "agent-playbook",
+      "source": "./",
+      "description": "Start and update the Agent Playbook workflow in a repository, plus the task and review skills.",
+      "category": "development"
+    }
+  ]
+}

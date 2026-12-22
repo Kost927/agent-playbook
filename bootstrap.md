@@ -12,6 +12,7 @@ This document tells an agent how to initialize or update the workflow in a targe
 - Do not install, initialize, update, or remove an external agent plugin, skill pack, CLI, MCP server, or workflow framework without explicit human approval.
 - Treat the playbook as a process source and the target repository as the factual source.
 - Record the playbook source (URL or local path) and the exact tag or full 40-character commit SHA used.
+- When started from an installed agent-playbook plugin (`/agent-playbook:start` or `/agent-playbook:update` in Claude Code, or the plugin's skill in Codex), the plugin directory is the playbook: read every playbook path from it instead of cloning, record the source `https://github.com/Kost927/agent-playbook` and the revision `v<version>` from the plugin manifest, and treat the current working directory as the target.
 - A repeated run against the same playbook revision and repository state must produce no diff.
 - Date and commit fields (`Last verified against commit`, `Verified on`, `Last reconciled`) change only when other content of the same file changes in that run. `Playbook revision` always records the pinned playbook revision. `Last verified against commit` is the target repository `HEAD` at verification time; if the worktree has uncommitted changes, note that under unknowns.
 

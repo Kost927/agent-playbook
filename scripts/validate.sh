@@ -13,6 +13,12 @@ required_files=(
   workflow.md
   integrations.md
   docs/flow.html
+  .claude-plugin/marketplace.json
+  .claude-plugin/plugin.json
+  plugin.json
+  .agents/plugins/marketplace.json
+  commands/start.md
+  commands/update.md
   skills/initialize-agent-workflow/SKILL.md
   skills/execute-task-workflow/SKILL.md
   skills/review-task/SKILL.md
@@ -526,4 +532,51 @@ done
 if [[ ! -f "$repository_root/examples/task-tracker/docs/agent/tasks/002-due-dates/ux-flow.md" ]]; then
   echo "Missing example UX flow: examples/task-tracker/docs/agent/tasks/002-due-dates/ux-flow.md" >&2
   exit 1
+fi
+
+# Plugin packaging: manifests parse, names and versions agree with each other and with the README update prompt.
+python3 - "$repository_root" <<'PY'
+import json
+import re
+import sys
+from pathlib import Path
+
+root = Path(sys.argv[1])
+errors = []
+manifests = {}
+for name in (".claude-plugin/marketplace.json", ".claude-plugin/plugin.json", "plugin.json", ".agents/plugins/marketplace.json"):
+    try:
+        manifests[name] = json.loads((root / name).read_text(encoding="utf-8"))
+    except (OSError, ValueError) as error:
+        errors.append(f"{name}: unreadable plugin manifest ({error})")
+if not errors:
+    for name in (".claude-plugin/plugin.json", "plugin.json"):
+        if manifests[name].get("name") != "agent-playbook":
+            errors.append(f"{name}: plugin name must be agent-playbook")
+    for name in (".claude-plugin/marketplace.json", ".agents/plugins/marketplace.json"):
+        entries = [p for p in manifests[name].get("plugins", []) if p.get("name") == "agent-playbook"]
+        if manifests[name].get("name") != "agent-playbook" or len(entries) != 1:
+            errors.append(f"{name}: marketplace must be named agent-playbook and list the agent-playbook plugin once")
+    versions = {manifests[".claude-plugin/plugin.json"].get("version"), manifests["plugin.json"].get("version")}
+    readme = re.search(r"agent-playbook v(\d+\.\d+\.\d+)\. Read", (root / "README.md").read_text(encoding="utf-8"))
+    if len(versions) != 1 or None in versions:
+        errors.append(f"plugin manifests disagree on version: {sorted(map(str, versions))}")
+    elif not readme or readme.group(1) not in versions:
+        errors.append("README update prompt version must equal the plugin manifest version")
+for command in ("start", "update"):
+    text = (root / "commands" / f"{command}.md").read_text(encoding="utf-8")
+    for phrase in ("disable-model-invocation: true", "${CLAUDE_PLUGIN_ROOT}/bootstrap.md"):
+        if phrase not in text:
+            errors.append(f"commands/{command}.md: missing {phrase}")
+if errors:
+    print("\n".join(errors), file=sys.stderr)
+    raise SystemExit(1)
+PY
+
+if command -v claude >/dev/null 2>&1; then
+  if ! plugin_output="$(claude plugin validate "$repository_root" 2>&1)"; then
+    echo "$plugin_output" >&2
+    echo "claude plugin validate failed" >&2
+    exit 1
+  fi
 fi

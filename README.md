@@ -8,7 +8,23 @@ The playbook keeps shared process here and writes only repository-specific facts
 
 ## Quick start
 
-Open any target repository—service, application, library, infrastructure project, monorepo, or a mixture—in Claude Code, Codex, or Cursor and use this prompt. Name only the agents you use: the agent creates entry points and skill copies for each one named (for example, a Cursor-only repository gets no `CLAUDE.md`). The last line lets the agent include your user-level skills, plugins, and MCP servers in the AI setup audit; remove it and the agent asks once instead.
+### Install as a plugin
+
+In Claude Code, add this repository as a plugin marketplace once, install the plugin, then start in any repository:
+
+```text
+/plugin marketplace add Kost927/agent-playbook
+/plugin install agent-playbook@agent-playbook
+/agent-playbook:start
+```
+
+`/agent-playbook:start` takes optional arguments: the agents to configure (for example `claude,codex`) and `user-audit` to allow reading your user-level AI setup for the audit. The plugin also provides the `execute-task-workflow` and `review-task` skills. Its copy of the playbook is used directly, so nothing is cloned.
+
+In Codex, add the marketplace with `codex plugin marketplace add Kost927/agent-playbook`, install Agent Playbook from `/plugins`, and ask Codex to initialize the agent workflow (the plugin's `initialize-agent-workflow` skill). Codex has no plugin slash commands, so the skill replaces `/agent-playbook:start`.
+
+### Start with a prompt
+
+Without the plugin, open any target repository—service, application, library, infrastructure project, monorepo, or a mixture—in Claude Code, Codex, or Cursor and use this prompt. Name only the agents you use: the agent creates entry points and skill copies for each one named (for example, a Cursor-only repository gets no `CLAUDE.md`). The last line lets the agent include your user-level skills, plugins, and MCP servers in the AI setup audit; remove it and the agent asks once instead.
 
 ```text
 Initialize the agent workflow for Claude Code, Codex, and Cursor in this
@@ -143,10 +159,21 @@ The skill templates do not duplicate the methodology. They load the initialized 
 
 ## Updating an initialized project
 
-Use a pinned playbook release and ask the agent:
+With the Claude Code plugin, update the plugin, then the repository:
 
 ```text
-Update this repository's agent workflow to agent-playbook v0.5.7. Read
+/plugin marketplace update agent-playbook
+/plugin update agent-playbook@agent-playbook
+/reload-plugins
+/agent-playbook:update
+```
+
+`/agent-playbook:update` also checks whether a newer release exists than the installed plugin. You can enable auto-update for this marketplace under `/plugin` → Marketplaces. In Codex, run `codex plugin marketplace upgrade agent-playbook`, start a new session, and ask Codex to update the agent workflow.
+
+Without the plugin, use a pinned playbook release and ask the agent:
+
+```text
+Update this repository's agent workflow to agent-playbook v0.6.0. Read
 bootstrap.md in that revision and follow its update procedure. Preserve local
 rules and manual additions. Show the rules that changed, the final diff, and
 validation results.
