@@ -47,6 +47,7 @@ Considered, not risk zones: `<paths with (owner, YYYY-MM-DD), or none>`
 - Unit-scoped commands and policy: `<evidence>`
 - Affected/dependent-unit selection: `<tool/configuration or manual rule>`
 - Nested instruction boundaries: `<paths or none>`
+- Scope rules that name full commands apply to the final run, not to intermediate commits (see the check scope in `workflow.md`).
 
 ## Unknowns and external facts
 

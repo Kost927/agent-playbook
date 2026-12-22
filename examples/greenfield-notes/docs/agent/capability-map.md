@@ -47,6 +47,7 @@ Considered, not risk zones: none.
 - Unit-scoped commands and policy: not applicable (single planned unit).
 - Affected/dependent-unit selection: not applicable.
 - Nested instruction boundaries: none.
+- Scope rules that name full commands apply to the final run, not to intermediate commits (see the check scope in `workflow.md`).
 
 ## Unknowns and external facts
 

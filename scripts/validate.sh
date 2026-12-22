@@ -199,9 +199,9 @@ check_rules = {
     "roles/implementer.md": ["targeted checks"],
     "roles/reviewer.md": ["outside the repository directory"],
 }
-ship_rules = {
-    "templates/local-workflow.md": ["in full in the chat", "pull request title equal to", "check the hosting tool", "Full checks line", "pre-push hook", "state the route", "before the tests commit exists", "re-run the affected Plan steps", "Commits added after review", "counts as a fresh session", "checkpoint summary comes before"],
-    "workflow.md": ["in full in the chat", "pull request title equal to", "check the hosting tool", "Full checks line", "pre-push hook", "state the route", "before the tests commit exists", "re-run the affected Plan steps", "Commits added after review", "counts as a fresh session", "checkpoint summary comes before"],
+chat_rules = {
+    "templates/local-workflow.md": ["in full in the chat", "propose its title", "check the hosting tool", "Full checks line", "pre-push hook", "state the route", "before the tests commit exists", "re-run the affected Plan steps", "Commits added after review", "counts as a fresh session", "checkpoint summary comes before"],
+    "workflow.md": ["in full in the chat", "propose its title", "check the hosting tool", "Full checks line", "pre-push hook", "state the route", "before the tests commit exists", "re-run the affected Plan steps", "Commits added after review", "counts as a fresh session", "checkpoint summary comes before"],
     "skills/execute-task-workflow/SKILL.md": ["in full in the chat", "state the route", "Full checks line", "architecture.md", "playbook clone once"],
     "skills/review-task/SKILL.md": ["Full checks line", "commits added after review"],
     "roles/reviewer.md": ["Full checks line"],
@@ -210,11 +210,26 @@ ship_rules = {
     "templates/project-map.md": ["Full checks:", "Hooks that run checks:"],
     "bootstrap.md": ["Full checks", "hooks that run checks"],
 }
-for rule_file, phrases in ship_rules.items():
+merge_rules = {
+    "templates/local-workflow.md": ["merge_request.create", "gh pr create", "cannot see a squash merge", "repeat the squash commit message in full", "Phase reviews", "the hook does not run", "start a service, container", "finishes before review starts", "approval question goes in a later", "An unanswered question", "light variant", "not in the task folder"],
+    "workflow.md": ["merge_request.create", "gh pr create", "cannot see a squash merge", "repeat the squash commit message in full", "Phase reviews", "the hook does not run", "start a service, container", "finishes before review starts", "approval question goes in a later", "An unanswered question", "light variant", "not in the task folder", "apply to the final run"],
+    "skills/execute-task-workflow/SKILL.md": ["merge_request.create", "light variant", "finishes before review starts", "start a service, container"],
+    "skills/review-task/SKILL.md": ["Phase reviews"],
+    "roles/reviewer.md": ["Phase reviews"],
+    "templates/capability-map.md": ["apply to the final run"],
+    "bootstrap.md": ["ignores the task artifacts path"],
+    "audit.md": ["Lint scans task artifacts"],
+}
+for rule_file, phrases in merge_rules.items():
     rule_text = (root / rule_file).read_text(encoding="utf-8")
     for phrase in phrases:
         if phrase not in rule_text:
-            errors.append(f"{rule_file}: missing ship rule: {phrase}")
+            errors.append(f"{rule_file}: missing merge rule: {phrase}")
+for rule_file, phrases in chat_rules.items():
+    rule_text = (root / rule_file).read_text(encoding="utf-8")
+    for phrase in phrases:
+        if phrase not in rule_text:
+            errors.append(f"{rule_file}: missing chat rule: {phrase}")
 for rule_file, phrases in check_rules.items():
     rule_text = (root / rule_file).read_text(encoding="utf-8")
     for phrase in phrases:

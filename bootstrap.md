@@ -38,7 +38,7 @@ Inspect manifests, lockfiles, CI configuration, build configuration, test config
 
 - package manager and runtime versions;
 - entry points, modules, ownership boundaries, and dependency direction;
-- build, static analysis, formatting, test, packaging, generation, migration, and validation commands, plus targeted commands for changed files (lint, format, related tests), the Full checks that must pass on a pushed commit, the git hooks that run checks (pre-commit, pre-push) with their commands, and the typical duration of full commands that take minutes;
+- build, static analysis, formatting, test, packaging, generation, migration, and validation commands, plus targeted commands for changed files (lint, format, related tests), the Full checks that must pass on a pushed commit, the git hooks that run checks (pre-commit, pre-push) with their commands, whether the repository-wide lint ignores the task artifacts path (many linters scan git-ignored folders; if it does not, propose adding it to the lint ignores), and the typical duration of full commands that take minutes;
 - inbound and outbound contracts, persistence, state, messaging, jobs, error handling, caching, and generated artifacts;
 - user or machine interfaces, accessibility or protocol constraints, compatibility guarantees, and good examples;
 - an existing design system for human-facing interfaces (component library, design tokens), recorded in the capability map, and `none found` when absent;
