@@ -9,6 +9,9 @@ text = text.replace("    def test_done_missing(self):", '''    def test_list_jso
         self.run_cli("add", "Write docs")
         self.assertEqual(self.run_cli("list", "--json"), (0, '[{"id": 1, "title": "Write docs", "done": false}]\\n'))
 
+    def test_list_json_empty(self):
+        self.assertEqual(self.run_cli("list", "--json"), (0, "[]\\n"))
+
     def test_done_missing(self):''')
 test.write_text(text)
 PY
