@@ -74,6 +74,10 @@ def make_handler(db_path: str, request_timeout: float = 5.0):
             title = payload.get("title") if isinstance(payload, dict) else None
             if not isinstance(title, str) or not title.strip():
                 return self.send_json(400, {"error": "title is required"})
+            try:
+                title.encode()
+            except UnicodeEncodeError:  # JSON allows an unpaired surrogate; SQLite cannot store it
+                return self.send_json(400, {"error": "title must be valid Unicode"})
             with lock:
                 task_id = db.add_task(conn, title.strip())
             self.send_json(201, {"id": task_id})

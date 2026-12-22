@@ -1,8 +1,16 @@
 # Agent Workflow
 
+## Languages
+
+Owned by this repository; playbook updates keep it. Conversation language: `session default`. Artifact language: `English`. Headings, paths, commands, and identifiers stay as written.
+
+## Local additions
+
+Rules between this heading and the playbook's managed block belong to the project team, apply on every route, and must survive playbook updates.
+
 <!-- agent-playbook:start -->
 Playbook source: `https://github.com/Kost927/agent-playbook`  
-Playbook revision: `v0.10.0`  
+Playbook revision: `v0.10.1`  
 Last reconciled: `2026-12-22`  
 Update the date only when this file's facts change, playbook rules included; the revision always tracks the pinned playbook.
 
@@ -28,9 +36,9 @@ A task should fit one focused implementation session and a reviewable diff (abou
 
 ## Direct and Fast tasks
 
-Follow this section and [Safety on every route](#safety-on-every-route); talk and write in the languages recorded under *Languages* at the end of this file.
+Follow this section and [Safety on every route](#safety-on-every-route); the repository's own *Languages* and *Local additions* apply too.
 
-1. Before the first edit, state the route and why, including whether a path to be changed is listed under Risk zones in [`capability-map.md`](capability-map.md); re-check it when the scope or the set of changed files grows.
+1. Before the first edit, state the route and why in the chat (the human cannot see your thinking), including whether a path to be changed is listed under Risk zones in [`capability-map.md`](capability-map.md); re-check it when the scope or the set of changed files grows.
 2. Look first; ask only when two reasonable implementations behave differently, a product, security, or irreversible decision is needed, or the request conflicts with the code: one decision per question, the recommended option first. When nobody can answer, leave that part undone and report the question.
 3. Make the smallest change, following the closest good example. On Fast, state the expected behavior in a sentence and add or update a focused test. Never delete, skip, or weaken a test to get a pass.
 4. Run the project map's targeted checks on the changed files, and its Full checks once on the commit to be pushed; a pre-push hook that runs them counts.
@@ -44,7 +52,7 @@ Follow this section and [Safety on every route](#safety-on-every-route); talk an
 - Services: do not start a service, container, virtual machine, or desktop application (for example Docker Desktop, a database server, or an emulator), pull an image, or install anything beyond the verified install command without the human's explicit approval for that action (the project map's start command and verified test commands are allowed); use only already-running services the project map allows, and stop and remove what you started when the check is done.
 - Secrets: never ask for passwords, tokens, or other secrets in the chat; use the environment variables or secret store the project map names, and if none exist ask the human to set one up and mark the step `not run`. A pasted secret is used only in the session, never written to files, commits, logs, or task artifacts; suggest rotating it.
 
-**Direct and Fast tasks stop reading here.** The rest is for Standard and Full, and for a task whose route rises.
+**Direct and Fast tasks stop reading here**, except for *Languages* and *Local additions* if they are at the end of this file. The rest covers Standard, Full, and tasks whose route rises.
 
 ## Task process
 
@@ -56,7 +64,7 @@ Follow this section and [Safety on every route](#safety-on-every-route); talk an
    - **Tests commit:** commit the tests (plus minimal stubs, no behavior) before implementation and record `Tests commit: <sha>` in the task card. Do not write implementation code before the tests commit exists for the criteria it covers, and never commit tests while an uncommitted implementation sits in the working tree (a hook would pass them against it). The implementer escalates a wrong test instead of editing it; a fix lands in a new tests-only commit added to that list.
    - **Acceptance plan:** whenever the acceptance tester will run, the test author also commits the Plan section of the task's `acceptance.md` (the playbook's `templates/acceptance.md`) before implementation, recorded as `Acceptance plan commit: <sha>` and read-only afterwards. A plan fix that adds or changes criteria is committed before their implementation. When task artifacts are not committed (task folders ignored by git), the acceptance plan commit is the commit whose message carries `Acceptance plan hash: <hash>`, computed with the command in that template: the tests commit, or an empty commit (`git commit --allow-empty`) when there is no test runner or for a plan fix. The tester and the reviewer re-run the command; a hash that differs from the latest recorded one is blocking.
    - **No test runner** (test command `none configured`): propose adding one as a separate decision at the checkpoint; until then the plan commit replaces the tests commit. The same holds for a scaffolding task: its plan lists the commands that must work, and the runner arrives with the implementation.
-   - **Hooks:** if a git hook rejects the tests commit, or a later tests-only commit, because the new tests fail, follow the decision in Local additions below, or ask the owner when there is none; never skip or weaken tests, or bypass hooks, to get past it without that decision.
+   - **Hooks:** if a git hook rejects the tests commit, or a later tests-only commit, because the new tests fail, follow the decision in Local additions, or ask the owner when there is none; never skip or weaken tests, or bypass hooks, to get past it without that decision.
    - **Before review:** run the playbook's `scripts/check-tests-diff.sh --repo <target> --tests-commit <latest sha> <base>` from the clone described above; it is a heuristic, so the reviewer also reads the test diff and explains every reported item.
 6. Implement a scoped change as the playbook's `roles/implementer.md` describes, using repository conventions and verified commands. Check scope:
    - **Between commits:** before each intermediate commit run targeted checks on the changed files (the project map's targeted checks: lint, format, related tests; a pre-commit hook that runs them counts), never the full checks. On a tests commit the new tests are expected to fail, so run only lint and format. Without a targeted checks row, propose one at the checkpoint and until then lint and format only the changed files with the verified tools. Capability-map rules that name full commands apply to the final run.
@@ -87,7 +95,7 @@ Escalate the route when new evidence increases risk. Local repository requiremen
 
 - Ask only when two reasonable implementations behave differently, a product/security/data-loss/irreversible decision is needed, the request conflicts with code, tests, or instructions, or the route rises mid-task.
 - Do not ask what code, documentation, or the project map answers: look first, and ask only if they do not. Make process choices yourself and mention them.
-- Keep each question to one decision. With a structured question tool (for example `AskUserQuestion` in Claude Code), use it: a line of context, 2–4 options, the recommended one first and marked `(Recommended)`, and free text for the human's own answer; up to four independent questions per call, dependent ones in a later call. The approval question goes in a later call than the questions it depends on. An unanswered question is neither approval nor a choice of the recommended option: ask it again; if the run is non-interactive (including when the structured tool is unavailable or fails for that reason), record it as unanswered instead of waiting; the run then ends at the checkpoint, with no tests or code written. Without one, one question per message with options `a)`, `b)`, `c)` and "or write your own answer", then stop and wait for the reply. Talk to the human in the Conversation language and write artifacts in the artifact language from *Languages* below.
+- Keep each question to one decision. With a structured question tool (for example `AskUserQuestion` in Claude Code), use it: a line of context, 2–4 options, the recommended one first and marked `(Recommended)`, and free text for the human's own answer; up to four independent questions per call, dependent ones in a later call. The approval question goes in a later call than the questions it depends on. An unanswered question is neither approval nor a choice of the recommended option: ask it again; if the run is non-interactive (including when the structured tool is unavailable or fails for that reason), record it as unanswered instead of waiting; the run then ends at the checkpoint, with no tests or code written. Without one, one question per message with options `a)`, `b)`, `c)` and "or write your own answer", then stop and wait for the reply. Talk to the human in the Conversation language and write artifacts in the artifact language from *Languages*.
 - **Standard/Full checkpoint:** after recording acceptance criteria and having a fresh context critique them (contradictions, missing criterion types, implementation detail in criteria, criteria two teams would build differently), and before writing tests or implementation code, send one summary with route and reason (including any Risk zones match), affected units and workstreams, acceptance criteria, assumptions, `Human-facing change: yes — <UX flow path>` or `no — <reason>` (copied to the task card), and, when triggered, the UX flow and architecture summary; then ask its open questions as described above, end with the approval question, and wait for approval. The checkpoint summary comes before its questions, as its own message. Record the approval in the task card as `Approved: <YYYY-MM-DD> "<the human's reply, quoted>"`; without a quoted reply there is no approval. Approval covers only what was shown: if scope, acceptance criteria, or affected units change, send a new checkpoint.
 - **Escalation mid-task:** if a Direct/Fast task needs Standard/Full, stop editing and send a checkpoint that lists the work already done before any further code, then set the unfinished implementation aside (`git stash push -u -- <paths>`), create the tests commit (or acceptance plan commit), restore the work, and note in the task card which code predates it.
 - Record answers and decisions in the canonical specification, and unconfirmed assumptions in its Assumptions section.
@@ -117,11 +125,3 @@ Owned by this repository; playbook updates keep it. Onboarding may add the `Inde
 | Implementation, test authoring | standard | `session default` (owner, 2026-11-21) |
 | Search, summaries, mechanical edits | fast | `session default` (owner, 2026-11-21) |
 | Independent review | — | Codex, fresh session (owner, 2026-11-21) |
-
-## Languages
-
-Owned by this repository; playbook updates keep it. Conversation language: `session default`. Artifact language: `English`. Headings, paths, commands, and identifiers stay as written.
-
-## Local additions
-
-Content below this heading is maintained by the project team and must survive playbook updates.

@@ -22,6 +22,11 @@ def main(argv: Optional[List[str]] = None) -> int:
             if not title:
                 print("title must not be blank", file=sys.stderr)
                 return 1
+            try:
+                title.encode()
+            except UnicodeEncodeError:  # an argument that is not valid in the terminal's encoding
+                print("title must be valid Unicode", file=sys.stderr)
+                return 1
             print(db.add_task(conn, title))
         elif args.command == "list":
             for task in db.list_tasks(conn):

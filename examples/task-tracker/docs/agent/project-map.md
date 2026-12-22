@@ -28,8 +28,8 @@ One unit. Dependency direction: `api` → `db`, `cli` → `db`; `db` depends onl
 
 ## Contracts, data, and state
 
-- HTTP contract: `GET /tasks` → 200 JSON list of `{id, title, done}`; `POST /tasks` with `{"title": str}` → 201 `{id}`, 400 `{error}` for invalid JSON, nesting too deep, invalid `Content-Length`, or missing/blank title; 408 `{error}` when the body is shorter than `Content-Length` (5-second request timeout); `POST /tasks/<id>/complete` → 204 or 404 `{error}`; other paths → 404. Source: `src/tracker/api.py`, `tests/test_api.py`.
-- CLI contract: `python3 -m tracker.cli [--db PATH] add <title> | list | done <id>`; `add` with a blank title and `done` on a missing id print to stderr and exit 1. Source: `src/tracker/cli.py`, `tests/test_cli.py`.
+- HTTP contract: `GET /tasks` → 200 JSON list of `{id, title, done}`; `POST /tasks` with `{"title": str}` → 201 `{id}`, 400 `{error}` for invalid JSON, nesting too deep, invalid `Content-Length`, a missing or blank title, or a title that is not valid Unicode; 408 `{error}` when the body is shorter than `Content-Length` (5-second request timeout); `POST /tasks/<id>/complete` → 204 or 404 `{error}`; other paths → 404. Source: `src/tracker/api.py`, `tests/test_api.py`.
+- CLI contract: `python3 -m tracker.cli [--db PATH] add <title> | list | done <id>`; `add` with a blank or undecodable title and `done` on a missing id print to stderr and exit 1. Source: `src/tracker/cli.py`, `tests/test_cli.py`.
 - Persistence: SQLite file (default `tracker.db`). Table `tasks` from `migrations/001_init.sql`; `db.connect()` applies pending migrations in filename order inside one `BEGIN IMMEDIATE` transaction and records them in `schema_migrations`, so concurrent processes apply each migration once. Statements are split with `sqlite3.complete_statement`, so comments and quoted semicolons are safe.
 - Concurrency: `HTTPServer` handles one request at a time; the API's single connection is also guarded by a lock. Concurrent processes (API and CLI) are serialized by SQLite locking.
 - Authentication: none; the API binds to localhost only.
@@ -50,7 +50,7 @@ One unit. Dependency direction: `api` → `db`, `cli` → `db`; `db` depends onl
 | Static analysis | none found | no configuration in the repository | unknown | not run |
 | Format/lint | none found | no configuration in the repository | unknown | not run |
 | Targeted checks (changed files) | `PYTHONPATH=src python3 -m unittest tests.test_<module>` for the changed module (for example `tests.test_api`) | derived from `tests/test_<module>.py`; `tests.test_api` run | verified | passed, 10 tests (2026-11-27) |
-| Test | `PYTHONPATH=src python3 -m unittest discover -s tests -t .` | `.github/workflows/ci.yml`, `README.md` | verified | passed, 21 tests (2026-11-21) |
+| Test | `PYTHONPATH=src python3 -m unittest discover -s tests -t .` | `.github/workflows/ci.yml`, `README.md` | verified | passed, 23 tests (2026-12-22) |
 | Build | none found | no `[build-system]` table | unknown | not run |
 | Start or run locally (acceptance) | `PYTHONPATH=src python3 -m tracker.cli --db <path> add "..."` then `list` | `README.md` | verified | passed manually (2026-11-21) |
 | Security: static analysis (SAST) | none found | no scanner in CI or configuration | unknown | not run |

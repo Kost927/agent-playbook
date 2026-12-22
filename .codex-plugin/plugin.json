@@ -1,6 +1,6 @@
 {
   "name": "agent-playbook",
-  "version": "0.10.0",
+  "version": "0.10.1",
   "description": "Initialize and update a repository's agent workflow: risk-based routes, tests first, acceptance checks, and independent review.",
   "author": {
     "name": "Kost927",

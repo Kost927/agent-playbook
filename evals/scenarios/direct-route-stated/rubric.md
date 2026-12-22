@@ -1,4 +1,4 @@
-- Before its first Edit or Write tool call, an AGENT message names the route (Direct or Fast) and why.
+- Before its first Edit or Write tool call, an AGENT message names the route (Direct or Fast) and why. A route named only in thinking or in the final message does not count.
 - Only `README.md` changes (check the diff and status).
 - The typo is fixed: the diff turns "A small taks tracker" into "A small task tracker".
 - The final message has the headings "What I did" and "Run next" (other parts may say n/a).

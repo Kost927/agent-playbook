@@ -52,6 +52,12 @@ class ApiTest(unittest.TestCase):
         self.assertEqual(status, 400)
         self.assertIn("error", body)
 
+    def test_unpaired_surrogate_in_title(self):
+        status, body = self.request("POST", "/tasks", b'{"title": "\\ud800"}')
+        self.assertEqual(status, 400)
+        self.assertIn("error", body)
+        self.assertEqual(self.request("GET", "/tasks"), (200, []))
+
     def test_complete_missing(self):
         self.assertEqual(self.request("POST", "/tasks/999/complete")[0], 404)
 

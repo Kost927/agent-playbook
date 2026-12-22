@@ -100,7 +100,7 @@ def check_block(path, template_name):
         matcher = difflib.SequenceMatcher(None, [PLACEHOLDER.sub("", line) for line in template], actual, autojunk=False)
         extra = [line for tag, _, _, start, end in matcher.get_opcodes() if tag in ("insert", "replace") for line in actual[start:end]]
         for line in [e for e in extra if e.strip() and not any(line_pattern(want).match(e) for want in template)][:5]:
-            errors.append(f"{rel(path)}: not in the template: {line!r}; an update replaces the managed block, so move the repository's own rules below it (Local additions in workflow.md)")
+            errors.append(f"{rel(path)}: not in the template: {line!r}; an update replaces the managed block, so move the repository's own rules outside it (Local additions in workflow.md)")
         return
     for number, (want, got) in enumerate(zip(template, actual), 1):
         if not line_pattern(want).match(got):

@@ -211,6 +211,9 @@ context_rules = {
 local_template = (root / "templates/local-workflow.md").read_text(encoding="utf-8")
 if local_template.find("| Role | Tier | Model |") < local_template.find("<!-- agent-playbook:end -->"):
     errors.append("templates/local-workflow.md: model roster must be repository-owned, below the managed block")
+for heading in ("## Languages\n", "## Local additions\n"):
+    if not 0 <= local_template.find(heading) < local_template.find("<!-- agent-playbook:start -->"):
+        errors.append(f"templates/local-workflow.md: {heading.strip()} must come before the managed block, where Direct and Fast tasks read it")
 for rule_file, phrases in context_rules.items():
     rule_text = (root / rule_file).read_text(encoding="utf-8")
     for phrase in phrases:
@@ -261,7 +264,8 @@ merge_rules = {
     "audit.md": ["Lint scans task artifacts"],
 }
 v010_rules = {
-    "templates/local-workflow.md": ["stop reading here", "Base: <branch>", "review-report.md", "roles/implementer.md", "Accepted without review:", "new `Reviewed commit: <sha>` line", "git stash push", "git add <paths>", "When the owner does not let agents commit", "Fix the cause of every FAIL"],
+    "templates/agents-entry.md": ["write the route and why in the chat before the first edit", "a route named only there was not stated"],
+    "templates/local-workflow.md": ["stop reading here", "the human cannot see your thinking", "Base: <branch>", "review-report.md", "roles/implementer.md", "Accepted without review:", "new `Reviewed commit: <sha>` line", "git stash push", "git add <paths>", "When the owner does not let agents commit", "Fix the cause of every FAIL"],
     "workflow.md": ["Base: <branch>", "Accepted without review:", "git stash push", "When the owner does not let agents commit", "scaffolding task"],
     "bootstrap.md": ["replacing the block would delete it", "## Local additions"],
     "templates/task.md": ["Base:", "Accepted without review:"],

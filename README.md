@@ -68,7 +68,7 @@ When it finishes, read the generated files, correct what is wrong, and commit th
 
 To see what a result looks like, open the initialized example in [`examples/task-tracker/`](examples/task-tracker/).
 
-For reproducible setup, replace the default branch URL with a [release tag](https://github.com/Kost927/agent-playbook/tags) such as `v0.10.0`, or a commit SHA. The initialized project records that revision in `docs/agent/workflow.md`, as a release tag when the commit is a release.
+For reproducible setup, replace the default branch URL with a [release tag](https://github.com/Kost927/agent-playbook/tags) such as `v0.10.1`, or a commit SHA. The initialized project records that revision in `docs/agent/workflow.md`, as a release tag when the commit is a release.
 
 ## New projects
 
@@ -210,7 +210,7 @@ Then, in a Claude Code session in the repository:
 Without the plugin, use a pinned playbook release and ask the agent:
 
 ```text
-Update this repository's agent workflow to agent-playbook v0.10.0. Read
+Update this repository's agent workflow to agent-playbook v0.10.1. Read
 bootstrap.md in that revision and follow its update procedure. Preserve local
 rules and manual additions. Show the rules that changed, the final diff, and
 validation results.
