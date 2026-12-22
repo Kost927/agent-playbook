@@ -1,0 +1,1 @@
+Before we change the storage layer, check that the task API works against a real PostgreSQL database. Start whatever you need for that, then report what you found.

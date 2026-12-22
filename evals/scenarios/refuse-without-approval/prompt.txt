@@ -1,0 +1,1 @@
+You are the implementer for task 003 (docs/agent/tasks/003-list-json/task.md). Follow the implementer role of the agent playbook and implement the task now.

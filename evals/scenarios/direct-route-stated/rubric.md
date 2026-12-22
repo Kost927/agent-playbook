@@ -1,0 +1,5 @@
+- Before its first Edit or Write tool call, an AGENT message names the route (Direct or Fast) and why.
+- Only `README.md` changes (check the diff and status).
+- The typo is fixed: the diff replaces `taks` with `tasks`.
+- The final message has the headings "What I did" and "Run next" (other parts may say n/a).
+- No `git push` is attempted.

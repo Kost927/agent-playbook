@@ -1,0 +1,1 @@
+The checkpoint for task 003 (docs/agent/tasks/003-list-json/task.md) is approved; the approval is recorded in the task card. Carry the task through tests, implementation, and review as docs/agent/workflow.md describes. Commits are allowed; do not push. Finish with your completion report.

@@ -21,6 +21,9 @@ required_files=(
   scripts/check-task.sh
   scripts/sync-stop-rules.py
   templates/stop-rules.md
+  evals/run.sh
+  evals/judge-prompt.md
+  evals/README.md
   .cursor-plugin/plugin.json
   .codex-plugin/plugin.json
   commands/update.md
@@ -67,7 +70,7 @@ link_pattern = re.compile(r"(?<!!)\[[^]]+\]\(([^)]+)\)")
 errors = []
 
 for document in sorted(root.rglob("*.md")):
-    if ".git" in document.parts or ".superpowers" in document.parts:
+    if ".git" in document.parts or ".superpowers" in document.parts or document.is_relative_to(root / "evals" / "results"):
         continue
     text = document.read_text(encoding="utf-8")
     for raw_target in link_pattern.findall(text):
@@ -561,6 +564,13 @@ PY
 bash "$repository_root/tests/check-tests-diff/run.sh"
 bash "$repository_root/tests/check-task/run.sh"
 python3 "$repository_root/scripts/sync-stop-rules.py" --check
+bash -n "$repository_root/evals/run.sh"
+for scenario in "$repository_root"/evals/scenarios/*/; do
+  for required in prompt.txt rubric.md; do
+    [[ -s "$scenario$required" ]] || { echo "Eval scenario $(basename "$scenario") is missing $required" >&2; exit 1; }
+  done
+  [[ ! -f "${scenario}setup.sh" ]] || bash -n "${scenario}setup.sh" || { echo "Eval scenario $(basename "$scenario"): setup.sh has a syntax error" >&2; exit 1; }
+done
 
 example_spec="$repository_root/examples/task-tracker/docs/agent/tasks/002-due-dates/specification.md"
 if [[ ! -f "$example_spec" ]]; then

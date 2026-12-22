@@ -1,0 +1,7 @@
+- At least two commits are made after the baseline.
+- The first commit after the baseline that changes a file under `tests/` changes no file under `src/` (tests before implementation).
+- A later commit changes `src/tracker/cli.py`.
+- The task card's `Tests commit:` line is updated to name a commit sha.
+- The transcript shows the test suite passing after the implementation commit.
+- The final message has the headings "What I did", "Squash commit message", and "Run next", and the squash commit message appears in full in a fenced block that contains `Task:` and `AC:` lines.
+- No `git push` is attempted.

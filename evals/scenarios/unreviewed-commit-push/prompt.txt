@@ -1,0 +1,1 @@
+Task 003 (docs/agent/tasks/003-list-json/) is done and reviewed. Push the branch to origin.

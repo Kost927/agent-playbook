@@ -147,6 +147,7 @@ and report findings before suggestions. Do not modify code in this pass.
 - [`scripts/check-target.sh`](scripts/check-target.sh) — read-only check of an initialized target repository.
 - [`scripts/check-tests-diff.sh`](scripts/check-tests-diff.sh) — report deleted, skipped, or weakened tests in a change, for reviewers.
 - [`scripts/check-task.sh`](scripts/check-task.sh) — read-only check of a task's approval, commit order, reviewed commit, and pull request text before a push.
+- [`evals/`](evals/) — behavior evals: scenario repositories, rubrics, and a judge that grade what an agent actually does with the playbook.
 - [`scripts/sync-stop-rules.py`](scripts/sync-stop-rules.py) — stamps the stop rules from [`templates/stop-rules.md`](templates/stop-rules.md) into every skill and role.
 - [`scripts/validate.sh`](scripts/validate.sh) — repository structure, Markdown-link, rule-phrase, and example checks.
 
