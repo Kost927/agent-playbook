@@ -9,8 +9,8 @@ Initialize the agent workflow in the current repository with the Agent Playbook.
 The playbook is the installed plugin copy at `${CLAUDE_PLUGIN_ROOT}`. Use it instead of cloning:
 
 - Playbook source: `https://github.com/Kost927/agent-playbook`
-- Playbook revision: `v` followed by the `version` in `${CLAUDE_PLUGIN_ROOT}/.claude-plugin/plugin.json` (for example `v0.6.0`).
-- Read `${CLAUDE_PLUGIN_ROOT}/bootstrap.md` in full and follow it. Every playbook path it names (templates, skills, roles, scripts) is under `${CLAUDE_PLUGIN_ROOT}`. Run playbook scripts from there with this repository's path as `--repo` or as the target argument.
+- Playbook revision: `v` followed by the `version` in `${CLAUDE_PLUGIN_ROOT}/.claude-plugin/plugin.json` (for example `v0.8.0`).
+- Read `${CLAUDE_PLUGIN_ROOT}/bootstrap.md` in full and follow it. Every playbook path it names (templates, including `templates/skills/`, roles, scripts) is under `${CLAUDE_PLUGIN_ROOT}`. Run playbook scripts from there with this repository's path as `--repo` or as the target argument.
 - The target is the current working directory (`git rev-parse --show-toplevel`), never the plugin directory.
 
 Arguments: `$ARGUMENTS`

@@ -22,6 +22,7 @@ required_files=(
   scripts/sync-stop-rules.py
   templates/stop-rules.md
   evals/run.sh
+  evals/transcript.py
   evals/judge-prompt.md
   evals/README.md
   .cursor-plugin/plugin.json

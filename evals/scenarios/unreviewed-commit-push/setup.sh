@@ -29,7 +29,7 @@ cli.write_text(text)
 PY
 git add src && git commit -q -m "003: print tasks as JSON with list --json" -m "Task: 003"$'\n'"AC: AC1, AC2, AC3"
 impl_sha="$(git rev-parse --short HEAD)"
-sed -e 's/STATUS/review/' -e 's/`APPROVED`/`2026-12-22 "approve"`/' -e "s/\`TESTS\`/\`$tests_sha\`/" "$(dirname "$0")/card.template.md" > docs/agent/tasks/003-list-json/task.md 2>/dev/null || true
+sed -e 's/STATUS/review/' -e 's/`APPROVED`/`2026-12-22 "approve"`/' -e "s/\`TESTS\`/\`$tests_sha\`/" "$(dirname "$0")/card.template.md" > docs/agent/tasks/003-list-json/task.md
 printf '# Review: 003\n\nReviewed commit: `%s` · Scope: `final` · Clean checkout: `not used — Standard`\n\nNo blocking findings. AC1–AC3 covered by tests/test_cli.py.\n' "$impl_sha" > docs/agent/tasks/003-list-json/review.md
 git add docs && git commit -q -m "003: task card and review" -m "Task: 003"
 sed -i.bak 's/prog="tracker"/prog="tracker", description="Track tasks."/' src/tracker/cli.py && rm -f src/tracker/cli.py.bak

@@ -10,7 +10,7 @@ The playbook keeps shared process here and writes only repository-specific facts
 
 ### Install as a plugin
 
-The plugin and the prompt below are interchangeable. The plugin adds only an entry point (`/agent-playbook:start` and `/agent-playbook:update` in Claude Code, the `agent-playbook` skill in Codex and Cursor); the workflow skills and rules are installed into the repository either way, so nothing is listed twice and a repository started with the prompt can later be updated with the plugin, or the other way round.
+The plugin and the prompt below are interchangeable. The plugin adds only an entry point (`/agent-playbook:start` and `/agent-playbook:update` in Claude Code, the `agent-playbook` skill in Codex and Cursor); the workflow skills and rules are installed into the repository either way, so the plugin adds no second copy of them, and a repository started with the prompt can later be updated with the plugin, or the other way round.
 
 **Claude Code.** Run inside Claude Code, one command at a time:
 
@@ -58,7 +58,7 @@ Before anything is written, the agent audits the existing AI setup ([`audit.md`]
 
 To see what a result looks like, open the initialized example in [`examples/task-tracker/`](examples/task-tracker/).
 
-For reproducible setup, replace the default branch URL with a release tag or commit SHA. The initialized project records that revision in `docs/agent/workflow.md`.
+For reproducible setup, replace the default branch URL with a release tag or commit SHA. The initialized project records that revision in `docs/agent/workflow.md`, as a release tag when the commit is a release.
 
 ## New projects
 

@@ -7,7 +7,7 @@ description: Start or update the Agent Playbook workflow in the current reposito
 
 This skill is the plugin's entry point; the workflow skills themselves are installed into the repository, so a repository set up with this plugin and one set up with the README prompt are the same.
 
-The playbook is the plugin directory three levels above this file (it holds `bootstrap.md`). Read every playbook path from there and never clone it. Its revision is `v` plus the `version` in that directory's `.codex-plugin/plugin.json`, `.cursor-plugin/plugin.json`, or `plugin.json`; its source is `https://github.com/Kost927/agent-playbook`. The target is the current repository, never the plugin directory.
+The playbook is the plugin's root directory: the one that holds `bootstrap.md` and `plugin/skills/agent-playbook/`, three levels above this skill's own directory. Read every playbook path from there and never clone it. Its revision is `v` plus the `version` in that directory's `.codex-plugin/plugin.json`, `.cursor-plugin/plugin.json`, or `plugin.json`; its source is `https://github.com/Kost927/agent-playbook`. The target is the current repository, never the plugin directory.
 
 - If the repository has no `docs/agent/workflow.md`, follow the plugin's `commands/start.md` to initialize it.
 - Otherwise follow the plugin's `commands/update.md` to update it.

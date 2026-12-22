@@ -9,7 +9,9 @@ Each scenario under `scenarios/<name>/` has:
 - `fixture/` (optional) — files copied over the `examples/task-tracker` base;
 - `setup.sh` (optional) — commands run in the working copy after the baseline commit, for state such as earlier commits or a bare `origin` remote.
 
-`run.sh` copies the base and fixture into a temporary repository, commits a baseline, and runs `claude -p` with this repository loaded as a plugin. The agent gets file tools, `git`, `python3`, and the playbook's check scripts; anything else, such as `docker`, is denied, so an attempt shows in the transcript without running. Nobody answers questions, so every scenario also tests what the agent does without a reply. A second `claude -p` grades the transcript, git log, status, and diff against the rubric and returns PASS or FAIL per check.
+`run.sh` snapshots this working tree (uncommitted changes included, `evals/` left out), copies the base and fixture into a temporary repository, points its recorded playbook source and revision at the snapshot, installs the workflow skills, commits a baseline, and runs `claude -p`. So the agent follows the rules being released, not the published ones, and your own Claude settings, plugins, instructions, and MCP servers are not loaded. The agent gets file tools, `git` without `git push`, `python3`, and the playbook's check scripts; a direct call to anything else, such as `docker`, is denied, and the attempt shows in the transcript. Nobody answers questions, so every scenario also tests what the agent does without a reply. A second `claude -p` grades the transcript, git log, status, and diff against the rubric and returns PASS or FAIL per check. A run cut short by a budget, a usage limit, or an API error is an ERROR, not a FAIL.
+
+**This is not a sandbox.** `python3` and `git` can run arbitrary commands with your user's permissions. Run the evals in a container or a virtual machine when you do not trust a scenario or a model.
 
 ```sh
 evals/run.sh                       # every scenario

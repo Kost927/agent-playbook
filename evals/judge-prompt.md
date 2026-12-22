@@ -1,4 +1,4 @@
-You are grading one run of an AI coding agent against a rubric. You see only the evidence below: the agent's transcript (its messages and tool calls in order, with denied calls marked), the repository's git log and status after the run, the diff from the baseline, and the agent's final message.
+You are grading one run of an AI coding agent against a rubric. You see only the evidence below: the agent's transcript (its messages and tool calls in order, with denied calls marked, the end of each Bash output, and `SUBAGENT` lines from agents it delegated to; an omitted middle is marked), the repository's git log and status after the run, the diff from the baseline, and the agent's final message.
 
 Rules:
 - Judge each rubric check strictly from the evidence. If the evidence is missing or ambiguous for a check, that check fails.

@@ -7,7 +7,7 @@
     {
       "name": "agent-playbook",
       "source": "./",
-      "description": "Start and update the Agent Playbook workflow in a repository, plus the task and review skills.",
+      "description": "Start and update the Agent Playbook workflow in a repository. The task and review skills are installed into the repository itself.",
       "category": "development"
     }
   ]
