@@ -10,17 +10,33 @@ The playbook keeps shared process here and writes only repository-specific facts
 
 ### Install as a plugin
 
-In Claude Code, add this repository as a plugin marketplace once, install the plugin, then start in any repository:
+Pick one way per tool: the plugin or the prompt below. After initialization the repository also has its own copies of the workflow skills, so the tool may list them next to the plugin's; they have the same content.
+
+**Claude Code.** Run inside Claude Code, one command at a time:
 
 ```text
 /plugin marketplace add Kost927/agent-playbook
 /plugin install agent-playbook@agent-playbook
-/agent-playbook:start
+/reload-plugins
 ```
 
-`/agent-playbook:start` takes optional arguments: the agents to configure (for example `claude,codex`) and `user-audit` to allow reading your user-level AI setup for the audit. The plugin also provides the `execute-task-workflow` and `review-task` skills. Its copy of the playbook is used directly, so nothing is cloned.
+Check: type `/agent-playbook:` and look for `start` and `update`. Then, in the target repository, run `/agent-playbook:start`. It takes optional arguments: the agents to configure (for example `claude,codex`) and `user-audit` to allow reading your user-level AI setup for the audit. The plugin's own copy of the playbook is used, so nothing is cloned.
 
-In Codex, add the marketplace with `codex plugin marketplace add Kost927/agent-playbook`, install Agent Playbook from `/plugins`, and ask Codex to initialize the agent workflow (the plugin's `initialize-agent-workflow` skill). Codex has no plugin slash commands, so the skill replaces `/agent-playbook:start`.
+**Codex CLI.** In a terminal:
+
+```sh
+codex plugin marketplace add Kost927/agent-playbook
+```
+
+Open `codex`, type `/plugins`, open the Agent Playbook tab, choose **Install plugin**, and restart Codex. Check: type `$` and look for `initialize-agent-workflow`. Codex has no plugin slash commands, so start with `$initialize-agent-workflow` or ask Codex to initialize the agent workflow.
+
+**Cursor.** The plugin is not in the Cursor Marketplace; install it as a local plugin (on Windows, run this in Git Bash):
+
+```sh
+git clone --depth 1 https://github.com/Kost927/agent-playbook ~/.cursor/plugins/local/agent-playbook
+```
+
+Restart Cursor or run **Developer: Reload Window**. Check: type `/` in the chat and look for `initialize-agent-workflow`; pick it to start.
 
 ### Start with a prompt
 
@@ -130,6 +146,8 @@ and report findings before suggestions. Do not modify code in this pass.
 - [`examples/greenfield-notes/`](examples/greenfield-notes/) — an empty repository after greenfield initialization, with the interview that produced it.
 - [`scripts/check-target.sh`](scripts/check-target.sh) — read-only check of an initialized target repository.
 - [`scripts/check-tests-diff.sh`](scripts/check-tests-diff.sh) — report deleted, skipped, or weakened tests in a change, for reviewers.
+- [`scripts/check-task.sh`](scripts/check-task.sh) — read-only check of a task's approval, commit order, reviewed commit, and pull request text before a push.
+- [`scripts/sync-stop-rules.py`](scripts/sync-stop-rules.py) — stamps the stop rules from [`templates/stop-rules.md`](templates/stop-rules.md) into every skill and role.
 - [`scripts/validate.sh`](scripts/validate.sh) — repository structure, Markdown-link, rule-phrase, and example checks.
 
 ## Design principles
@@ -168,12 +186,12 @@ With the Claude Code plugin, update the plugin, then the repository:
 /agent-playbook:update
 ```
 
-`/agent-playbook:update` also checks whether a newer release exists than the installed plugin. You can enable auto-update for this marketplace under `/plugin` → Marketplaces. In Codex, run `codex plugin marketplace upgrade agent-playbook`, start a new session, and ask Codex to update the agent workflow.
+`/agent-playbook:update` also checks whether a newer release exists than the installed plugin. You can enable auto-update for this marketplace under `/plugin` → Marketplaces. In Codex, run `codex plugin marketplace upgrade agent-playbook`, start a new session, and ask Codex to update the agent workflow. In Cursor, run `git -C ~/.cursor/plugins/local/agent-playbook pull`, reload the window, and pick `initialize-agent-workflow` to update.
 
 Without the plugin, use a pinned playbook release and ask the agent:
 
 ```text
-Update this repository's agent workflow to agent-playbook v0.6.0. Read
+Update this repository's agent workflow to agent-playbook v0.7.0. Read
 bootstrap.md in that revision and follow its update procedure. Preserve local
 rules and manual additions. Show the rules that changed, the final diff, and
 validation results.

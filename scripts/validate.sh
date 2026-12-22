@@ -18,6 +18,11 @@ required_files=(
   plugin.json
   .agents/plugins/marketplace.json
   commands/start.md
+  scripts/check-task.sh
+  scripts/sync-stop-rules.py
+  templates/stop-rules.md
+  .cursor-plugin/plugin.json
+  .codex-plugin/plugin.json
   commands/update.md
   skills/initialize-agent-workflow/SKILL.md
   skills/execute-task-workflow/SKILL.md
@@ -226,6 +231,48 @@ merge_rules = {
     "bootstrap.md": ["ignores the task artifacts path"],
     "audit.md": ["Lint scans task artifacts"],
 }
+v07_rules = {
+    "templates/task.md": ["Approved:"],
+    "roles/implementer.md": ["Approved:", "refuse"],
+    "skills/execute-task-workflow/SKILL.md": ["### What I did", "### Run next", "Reviewed at", "check-task.sh"],
+    "workflow.md": ["Approved:", "check-task.sh", "git commit -- <paths>", "stop and wait"],
+    "templates/local-workflow.md": ["Approved:", "check-task.sh", "git commit -- <paths>", "stop and wait", "## Languages", "Conversation language"],
+    "bootstrap.md": ["Conversation language", ".cursor-plugin/plugin.json"],
+    "README.md": ["~/.cursor/plugins/local/agent-playbook"],
+}
+# Keep rule files from growing and repeating themselves.
+word_budgets = {"workflow.md": 5700, "templates/local-workflow.md": 3650, "bootstrap.md": 2850, "onboarding.md": 1240, "audit.md": 1280, "integrations.md": 1680, "greenfield.md": 800}
+word_budgets.update({str(p.relative_to(root)): 1350 for p in root.glob("skills/*/SKILL.md")})
+word_budgets.update({str(p.relative_to(root)): 930 for p in root.glob("roles/*.md")})
+for rule_file, budget in word_budgets.items():
+    words = len((root / rule_file).read_text(encoding="utf-8").split())
+    if words > budget:
+        errors.append(f"{rule_file}: {words} words, over its budget of {budget}; shorten before adding rules")
+    rule_text = re.sub(r"```.*?```", "", (root / rule_file).read_text(encoding="utf-8"), flags=re.DOTALL)
+    seen = set()
+    for sentence in re.split(r"(?<=[.!?])\s+|\n", rule_text):
+        if len(sentence.split()) < 12:
+            continue
+        key = re.sub(r"\W+", " ", sentence.lower()).strip()
+        if key in seen:
+            errors.append(f"{rule_file}: sentence repeated in the same file: {sentence.strip()[:80]}")
+        seen.add(key)
+for skill_file in root.glob("skills/*/SKILL.md"):
+    if not re.fullmatch(r"[a-z0-9-]+", skill_file.parent.name):
+        errors.append(f"{skill_file.relative_to(root)}: skill directory names use lowercase letters, digits, and hyphens")
+for described in list(root.glob("skills/*/SKILL.md")) + list(root.glob("commands/*.md")):
+    match = re.search(r"^description:\s*(.+)$", described.read_text(encoding="utf-8"), re.MULTILINE)
+    if not match or len(match.group(1)) > 1000:
+        errors.append(f"{described.relative_to(root)}: description missing or over 1000 characters")
+for rule_file in ["templates/local-workflow.md", "bootstrap.md"] + [str(p.relative_to(root)) for p in root.glob("skills/*/SKILL.md")] + [str(p.relative_to(root)) for p in root.glob("roles/*.md")]:
+    if "| Signal | Direct | Fast | Standard | Full |" in (root / rule_file).read_text(encoding="utf-8"):
+        errors.append(f"{rule_file}: the route size table lives only in workflow.md")
+
+for rule_file, phrases in v07_rules.items():
+    rule_text = (root / rule_file).read_text(encoding="utf-8")
+    for phrase in phrases:
+        if phrase not in rule_text:
+            errors.append(f"{rule_file}: missing v0.7 rule: {phrase}")
 for rule_file, phrases in merge_rules.items():
     rule_text = (root / rule_file).read_text(encoding="utf-8")
     for phrase in phrases:
@@ -512,6 +559,8 @@ if errors:
 PY
 
 bash "$repository_root/tests/check-tests-diff/run.sh"
+bash "$repository_root/tests/check-task/run.sh"
+python3 "$repository_root/scripts/sync-stop-rules.py" --check
 
 example_spec="$repository_root/examples/task-tracker/docs/agent/tasks/002-due-dates/specification.md"
 if [[ ! -f "$example_spec" ]]; then
@@ -544,20 +593,20 @@ from pathlib import Path
 root = Path(sys.argv[1])
 errors = []
 manifests = {}
-for name in (".claude-plugin/marketplace.json", ".claude-plugin/plugin.json", "plugin.json", ".agents/plugins/marketplace.json"):
+for name in (".claude-plugin/marketplace.json", ".claude-plugin/plugin.json", "plugin.json", ".codex-plugin/plugin.json", ".cursor-plugin/plugin.json", ".agents/plugins/marketplace.json"):
     try:
         manifests[name] = json.loads((root / name).read_text(encoding="utf-8"))
     except (OSError, ValueError) as error:
         errors.append(f"{name}: unreadable plugin manifest ({error})")
 if not errors:
-    for name in (".claude-plugin/plugin.json", "plugin.json"):
+    for name in (".claude-plugin/plugin.json", "plugin.json", ".codex-plugin/plugin.json", ".cursor-plugin/plugin.json"):
         if manifests[name].get("name") != "agent-playbook":
             errors.append(f"{name}: plugin name must be agent-playbook")
     for name in (".claude-plugin/marketplace.json", ".agents/plugins/marketplace.json"):
         entries = [p for p in manifests[name].get("plugins", []) if p.get("name") == "agent-playbook"]
         if manifests[name].get("name") != "agent-playbook" or len(entries) != 1:
             errors.append(f"{name}: marketplace must be named agent-playbook and list the agent-playbook plugin once")
-    versions = {manifests[".claude-plugin/plugin.json"].get("version"), manifests["plugin.json"].get("version")}
+    versions = {manifests[name].get("version") for name in (".claude-plugin/plugin.json", "plugin.json", ".codex-plugin/plugin.json", ".cursor-plugin/plugin.json")}
     readme = re.search(r"agent-playbook v(\d+\.\d+\.\d+)\. Read", (root / "README.md").read_text(encoding="utf-8"))
     if len(versions) != 1 or None in versions:
         errors.append(f"plugin manifests disagree on version: {sorted(map(str, versions))}")

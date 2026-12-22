@@ -2,6 +2,7 @@
 
 Route: `Standard`  
 Status: `blocked`  
+Approved: `not yet (waiting for ADR-0001)`  
 Tests commit: `not yet created (written by the test author before implementation)`
 
 Blocked until ADR-0001 (`docs/adr/0001-stack.md`) is accepted.

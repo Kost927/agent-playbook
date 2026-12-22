@@ -174,6 +174,18 @@
       cursor: pointer;
     }
     .prompt p { font-size: 0.84rem; }
+    .pick-one { padding: 8px 12px; border: 1px solid var(--accent); border-radius: 10px; background: var(--accent-soft); color: var(--accent-text); }
+    .install { display: grid; gap: 18px; min-width: 0; }
+    .tool { display: grid; gap: 8px; min-width: 0; }
+    .tool h4 { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 0.8rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+    .tool h4::before { content: ""; width: 10px; height: 10px; border-radius: 50%; background: var(--dot, var(--muted)); }
+    .tool[data-tool="claude"] { --dot: #d97757; }
+    .tool[data-tool="codex"] { --dot: #10a37f; }
+    .tool[data-tool="cursor"] { --dot: #4f7cff; }
+    .code { position: relative; min-width: 0; }
+    .prompt { min-width: 0; }
+    .code pre { padding-right: 96px; }
+    .code .copy { position: absolute; top: 8px; right: 8px; min-height: 30px; padding: 2px 10px; font-size: 0.8rem; }
 
     .tasks { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; }
     .task {
@@ -415,18 +427,9 @@
     <h2 class="section-title" id="init"><span>1</span><span class="title-text" data-i18n="initTitle"></span></h2>
     <section class="panel init" aria-labelledby="init-label">
       <div class="prompt">
-        <div class="prompt-head">
-          <h3 data-i18n="promptTitle"></h3>
-          <button type="button" class="copy" id="copy-prompt" data-i18n="copy"></button>
-        </div>
-        <pre><code id="prompt-text"></code></pre>
-        <p data-i18n="promptNote"></p>
-        <div class="prompt-head">
-          <h3 data-i18n="pluginTitle"></h3>
-          <button type="button" class="copy" id="copy-plugin" data-i18n="copy"></button>
-        </div>
-        <pre><code id="plugin-text"></code></pre>
-        <p data-i18n="pluginNote"></p>
+        <h3 data-i18n="promptTitle"></h3>
+        <p class="pick-one" data-i18n="installPick"></p>
+        <div class="install" id="install"></div>
       </div>
       <div>
         <span class="field-label" id="init-label" data-i18n="initLabel"></span>
@@ -521,11 +524,6 @@
       { id: "rename-column", route: "full" }
     ];
     const ROUTE_NAMES = { direct: "Direct", fast: "Fast", standard: "Standard", full: "Full" };
-    const PLUGIN = [
-      "/plugin marketplace add Kost927/agent-playbook",
-      "/plugin install agent-playbook@agent-playbook",
-      "/agent-playbook:start"
-    ].join("\n");
     const PROMPT = [
       "Initialize the agent workflow for Claude Code, Codex, and Cursor in this",
       "repository using https://github.com/Kost927/agent-playbook.",
@@ -564,9 +562,8 @@
         "promptTitle": "Start here",
         "copy": "Copy",
         "copied": "Copied",
-        "pluginTitle": "Or install the Claude Code plugin",
-        "pluginNote": "Then /agent-playbook:update moves a repository to the installed plugin version; update the plugin first. In Codex, add the marketplace with codex plugin marketplace add Kost927/agent-playbook, install it from /plugins, and ask to initialize the agent workflow.",
-        "promptNote": "Paste it into Claude Code, Codex, or Cursor opened in the target repository. Name only the agents you use. Drop the last line if the agent should not read your user-level setup; it will ask once instead.",
+        "installPick": "Pick one way per tool: the plugin or the prompt. After initialization the repository also has its own copies of the workflow skills, so they may appear next to the plugin's; they are the same.",
+        "install": [["claude", "If you use Claude Code", ["Run inside Claude Code, one command at a time:", "Then reload plugins (or restart Claude Code):", "Check: type this and look for start and update in the list.", "Start in the target repository (optional arguments: the agents, such as claude,codex, and user-audit):", "Later, to move a repository to a new release:"]], ["codex", "If you use Codex CLI", ["Run in a regular terminal. Then open codex, type /plugins, open the Agent Playbook tab, choose Install plugin, and restart Codex.", "Check: type $ and look for initialize-agent-workflow; run it, or just ask Codex to initialize the agent workflow.", "To update: run this, start a new session, and ask Codex to update the agent workflow."]], ["cursor", "If you use Cursor", ["Not in the Cursor Marketplace yet, so install it as a local plugin. Run in a terminal (on Windows, in Git Bash):", "Restart Cursor or run Developer: Reload Window. Check: type / in the chat and pick initialize-agent-workflow. To update later:"]], ["prompt", "Without a plugin (any agent)", ["Paste into Claude Code, Codex, or Cursor opened in the target repository:", "Name only the agents you use. Drop the last line if the agent should not read your user-level setup; it will ask once instead."]]],
         "taskLabel": "Pick an example task",
         "whyPrefix": "Why ",
         "checksTitle": "What the agent checks",
@@ -658,9 +655,8 @@
         "promptTitle": "Почни тут",
         "copy": "Копіювати",
         "copied": "Скопійовано",
-        "pluginTitle": "Або встанови плагін для Claude Code",
-        "pluginNote": "Далі /agent-playbook:update переводить репозиторій на встановлену версію плагіна; спершу онови плагін. У Codex додай marketplace командою codex plugin marketplace add Kost927/agent-playbook, встанови плагін через /plugins і попроси ініціалізувати agent workflow.",
-        "promptNote": "Встав у Claude Code, Codex чи Cursor, відкритий у цільовому репозиторії. Залиш лише тих агентів, якими користуєшся. Прибери останній рядок, якщо агент не має читати твої глобальні налаштування; тоді він спитає один раз.",
+        "installPick": "Обери один спосіб для кожного інструмента: плагін або промпт. Після ініціалізації в репозиторії є й власні копії скілів workflow, тож вони можуть показуватись поруч зі скілами плагіна; це ті самі скіли.",
+        "install": [["claude", "Якщо у тебе Claude Code", ["Виконай у Claude Code по черзі:", "Потім перезавантаж плагіни (або перезапусти Claude Code):", "Перевірка: набери це і подивись, чи є в списку start і update.", "Запуск у цільовому репозиторії (необов'язкові аргументи: агенти, наприклад claude,codex, і user-audit):", "Пізніше, щоб перевести репозиторій на новий реліз:"]], ["codex", "Якщо у тебе Codex CLI", ["Виконай у звичайному терміналі. Потім відкрий codex, набери /plugins, відкрий вкладку Agent Playbook, натисни Install plugin і перезапусти Codex.", "Перевірка: набери $ і знайди initialize-agent-workflow; запусти його або просто попроси Codex ініціалізувати agent workflow.", "Оновлення: виконай це, почни нову сесію і попроси Codex оновити agent workflow."]], ["cursor", "Якщо у тебе Cursor", ["У Cursor Marketplace плагіна ще немає, тож встанови його як локальний. Виконай у терміналі (на Windows — у Git Bash):", "Перезапусти Cursor або виконай Developer: Reload Window. Перевірка: набери / у чаті й обери initialize-agent-workflow. Оновити пізніше:"]], ["prompt", "Без плагіна (будь-який агент)", ["Встав у Claude Code, Codex чи Cursor, відкритий у цільовому репозиторії:", "Залиш лише тих агентів, якими користуєшся. Прибери останній рядок, якщо агент не має читати твої глобальні налаштування; тоді він спитає один раз."]]],
         "taskLabel": "Обери приклад задачі",
         "whyPrefix": "Чому ",
         "checksTitle": "Що перевіряє агент",
@@ -752,9 +748,8 @@
         "promptTitle": "Начни здесь",
         "copy": "Копировать",
         "copied": "Скопировано",
-        "pluginTitle": "Или установи плагин для Claude Code",
-        "pluginNote": "Дальше /agent-playbook:update переводит репозиторий на установленную версию плагина; сначала обнови плагин. В Codex добавь marketplace командой codex plugin marketplace add Kost927/agent-playbook, установи плагин через /plugins и попроси инициализировать agent workflow.",
-        "promptNote": "Вставь в Claude Code, Codex или Cursor, открытый в целевом репозитории. Оставь только тех агентов, которыми пользуешься. Убери последнюю строку, если агент не должен читать твои глобальные настройки; тогда он спросит один раз.",
+        "installPick": "Выбери один способ для каждого инструмента: плагин или промпт. После инициализации в репозитории есть и собственные копии скилов workflow, поэтому они могут показываться рядом со скилами плагина; это те же скилы.",
+        "install": [["claude", "Если у тебя Claude Code", ["Выполни в Claude Code по очереди:", "Потом перезагрузи плагины (или перезапусти Claude Code):", "Проверка: набери это и посмотри, есть ли в списке start и update.", "Запуск в целевом репозитории (необязательные аргументы: агенты, например claude,codex, и user-audit):", "Позже, чтобы перевести репозиторий на новый релиз:"]], ["codex", "Если у тебя Codex CLI", ["Выполни в обычном терминале. Потом открой codex, набери /plugins, открой вкладку Agent Playbook, нажми Install plugin и перезапусти Codex.", "Проверка: набери $ и найди initialize-agent-workflow; запусти его или просто попроси Codex инициализировать agent workflow.", "Обновление: выполни это, начни новую сессию и попроси Codex обновить agent workflow."]], ["cursor", "Если у тебя Cursor", ["В Cursor Marketplace плагина пока нет, поэтому установи его как локальный. Выполни в терминале (на Windows — в Git Bash):", "Перезапусти Cursor или выполни Developer: Reload Window. Проверка: набери / в чате и выбери initialize-agent-workflow. Обновить позже:"]], ["prompt", "Без плагина (любой агент)", ["Вставь в Claude Code, Codex или Cursor, открытый в целевом репозитории:", "Оставь только тех агентов, которыми пользуешься. Убери последнюю строку, если агент не должен читать твои глобальные настройки; тогда он спросит один раз."]]],
         "taskLabel": "Выбери пример задачи",
         "whyPrefix": "Почему ",
         "checksTitle": "Что проверяет агент",
@@ -856,8 +851,6 @@
       document.querySelectorAll("[data-i18n]").forEach((node) => { node.textContent = t()[node.dataset.i18n]; });
       document.querySelectorAll("[data-i18n-html]").forEach((node) => { node.innerHTML = t()[node.dataset.i18nHtml]; });
       document.querySelectorAll("[data-i18n-label]").forEach((node) => node.setAttribute("aria-label", t()[node.dataset.i18nLabel]));
-      $("prompt-text").textContent = PROMPT;
-      $("plugin-text").textContent = PLUGIN;
     }
 
     function renderInit() {
@@ -935,8 +928,38 @@
       $("context-rules").replaceChildren(...t().contextRules.map((rule) => element("li", rule)));
     }
 
+    function renderInstall() {
+      const code = {
+        claude: ["/plugin marketplace add Kost927/agent-playbook\n/plugin install agent-playbook@agent-playbook", "/reload-plugins", "/agent-playbook:", "/agent-playbook:start", "/plugin marketplace update agent-playbook\n/plugin update agent-playbook@agent-playbook\n/reload-plugins\n/agent-playbook:update"],
+        codex: ["codex plugin marketplace add Kost927/agent-playbook", "$initialize-agent-workflow", "codex plugin marketplace upgrade agent-playbook"],
+        cursor: ["git clone --depth 1 https://github.com/Kost927/agent-playbook ~/.cursor/plugins/local/agent-playbook", "git -C ~/.cursor/plugins/local/agent-playbook pull"],
+        prompt: [PROMPT]
+      };
+      const root = $("install");
+      root.replaceChildren();
+      t().install.forEach(([tool, title, steps]) => {
+        const block = element("div", "", "tool");
+        block.dataset.tool = tool;
+        block.append(element("h4", title));
+        steps.forEach((text, index) => {
+          block.append(element("p", text));
+          if (code[tool][index] === undefined) return;
+          const box = element("div", "", "code");
+          const pre = element("pre");
+          pre.append(element("code", code[tool][index]));
+          const button = element("button", t().copy, "copy");
+          button.type = "button";
+          button.dataset.copy = code[tool][index];
+          box.append(pre, button);
+          block.append(box);
+        });
+        root.append(block);
+      });
+    }
+
     function renderAll() {
       renderStatic();
+      renderInstall();
       renderModels();
       renderInit();
       renderTasks();
@@ -956,13 +979,14 @@
       renderTasks();
       renderRoute();
     }));
-    const copyButton = (buttonId, textId, text) => $(buttonId).addEventListener("click", async () => {
-      const button = $(buttonId);
+    $("install").addEventListener("click", async (event) => {
+      const button = event.target.closest("button[data-copy]");
+      if (!button) return;
       try {
-        await navigator.clipboard.writeText(text);
+        await navigator.clipboard.writeText(button.dataset.copy);
       } catch (error) {
         const range = document.createRange();
-        range.selectNodeContents($(textId));
+        range.selectNodeContents(button.parentElement.querySelector("code"));
         const selection = window.getSelection();
         selection.removeAllRanges();
         selection.addRange(range);
@@ -971,8 +995,6 @@
       button.textContent = t().copied;
       setTimeout(() => { button.textContent = t().copy; }, 1600);
     });
-    copyButton("copy-prompt", "prompt-text", PROMPT);
-    copyButton("copy-plugin", "plugin-text", PLUGIN);
 
     renderAll();
   </script>

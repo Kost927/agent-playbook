@@ -5,13 +5,22 @@ description: Initialize or update this repository's local agent workflow from th
 
 # Initialize Agent Workflow
 
+<!-- agent-playbook:stop-rules:start -->
+> **Stop rules** — these apply before anything else in this file; skip a line that does not concern your role:
+> - Send the checkpoint summary as its own message, then ask. Approval is a quoted human reply; silence or an unanswered question never is.
+> - On Standard/Full, write no implementation code before its tests commit; commit only when the owner's rules allow it.
+> - Start no service, container, virtual machine, or desktop application, and pull no image, beyond the project map's start and verified test commands without explicit approval.
+> - On Standard/Full, push only the reviewed commit: anything added after review gets a short review or the owner's explicit acceptance first.
+> - When you hand over a squash message or pull request text, give it in full in the chat, never as a file path.
+<!-- agent-playbook:stop-rules:end -->
+
 Initialize the current target repository from the Agent Playbook without changing product code or replacing local policy.
 
 ## Source
 
 Use the playbook source and revision supplied by the user. If the target repository already records a source and revision in `docs/agent/workflow.md`, use those for update mode. Otherwise ask for the source only when it cannot be discovered from the invocation context.
 
-When this skill was loaded from an installed agent-playbook plugin (the directory two levels above this `SKILL.md` holds `bootstrap.md` and `.claude-plugin/plugin.json` or `plugin.json`), that directory is the playbook: use the source `https://github.com/Kost927/agent-playbook` and the revision `v<version>` from the plugin's `.claude-plugin/plugin.json` or `plugin.json`, and do not clone.
+When this skill was loaded from an installed agent-playbook plugin (the directory two levels above this `SKILL.md` holds `bootstrap.md` and `.claude-plugin/plugin.json`, `.cursor-plugin/plugin.json`, or `plugin.json`), that directory is the playbook: use the source `https://github.com/Kost927/agent-playbook` and the revision `v<version>` from that manifest, and do not clone.
 
 Read the source playbook's `bootstrap.md` in full and follow it as the authoritative procedure. Read `integrations.md` only when external workflow tooling is detected or requested. Read `greenfield.md` when the repository is greenfield.
 

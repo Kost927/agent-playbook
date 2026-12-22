@@ -5,6 +5,15 @@ description: Plan and implement a repository task using its initialized Agent Pl
 
 # Execute Task Workflow
 
+<!-- agent-playbook:stop-rules:start -->
+> **Stop rules** — these apply before anything else in this file; skip a line that does not concern your role:
+> - Send the checkpoint summary as its own message, then ask. Approval is a quoted human reply; silence or an unanswered question never is.
+> - On Standard/Full, write no implementation code before its tests commit; commit only when the owner's rules allow it.
+> - Start no service, container, virtual machine, or desktop application, and pull no image, beyond the project map's start and verified test commands without explicit approval.
+> - On Standard/Full, push only the reviewed commit: anything added after review gets a short review or the owner's explicit acceptance first.
+> - When you hand over a squash message or pull request text, give it in full in the chat, never as a file path.
+<!-- agent-playbook:stop-rules:end -->
+
 Use the target repository's initialized workflow rather than a generic language- or framework-specific process.
 
 ## Load local context
@@ -37,4 +46,28 @@ Do not install tools, change workflow ownership, or expand product scope as part
 
 ## Completion report
 
-Report the selected route, the squash commit message in full, the pull request description unless you opened the pull request yourself, affected workstreams, acceptance-criteria status, changed files, commands and results, checks not run, assumptions, residual risks, and the next workflow action.
+End every task with this block, in the chat, filled in (on Direct/Fast, write `n/a` for the parts that do not apply):
+
+````markdown
+### What I did
+Route: <route>. Reviewed at <sha>; HEAD <sha>.
+- <short sha> <commit subject>   (every commit on the branch, in order)
+
+### Review before continuing
+- <path> — <what to check there>
+- Checks: <full checks on the pushed commit, or `not run — <reason>`>; check-task.sh: <N/N passed on Standard/Full, otherwise n/a>
+- Not run or assumed: <criteria, checks, assumptions, residual risks>
+
+### Squash commit message
+```text
+<the full message: summary in words, then one Task:/AC: pair per task>
+```
+
+### Pull request description
+<the full description from the playbook's templates/pr-body.md without its Squash section, unless you opened the pull request with it>
+
+### Run next
+<one action: approve the push, open the pull request, merge, or answer a named question>
+````
+
+On Standard/Full, run the playbook's `scripts/check-task.sh` before the block and report its result. Never replace a section with a file path or a reference to an earlier message.

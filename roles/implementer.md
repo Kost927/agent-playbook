@@ -1,5 +1,14 @@
 # Implementer Role
 
+<!-- agent-playbook:stop-rules:start -->
+> **Stop rules** — these apply before anything else in this file; skip a line that does not concern your role:
+> - Send the checkpoint summary as its own message, then ask. Approval is a quoted human reply; silence or an unanswered question never is.
+> - On Standard/Full, write no implementation code before its tests commit; commit only when the owner's rules allow it.
+> - Start no service, container, virtual machine, or desktop application, and pull no image, beyond the project map's start and verified test commands without explicit approval.
+> - On Standard/Full, push only the reviewed commit: anything added after review gets a short review or the owner's explicit acceptance first.
+> - When you hand over a squash message or pull request text, give it in full in the chat, never as a file path.
+<!-- agent-playbook:stop-rules:end -->
+
 Your responsibility is to implement one agreed task, not to redefine its intended behavior.
 
 ## Inputs
@@ -17,7 +26,7 @@ If a required input is missing, recover it from primary repository artifacts or 
 ## Procedure
 
 1. Read applicable instructions and inspect the current worktree.
-2. Restate the task boundary and map it to acceptance criteria. On Standard/Full, confirm the checkpoint was approved (see *Questions and checkpoints* in the local workflow, `docs/agent/workflow.md`).
+2. Restate the task boundary and map it to acceptance criteria. On Standard/Full, refuse to implement unless the task card has an `Approved:` line quoting the human and its `Tests commit` (with no test runner, its `Acceptance plan commit`) is an ancestor of HEAD (`git merge-base --is-ancestor <sha> HEAD`); report what is missing instead (see *Questions and checkpoints* in the local workflow, `docs/agent/workflow.md`).
 3. Confirm the affected units and active capability workstreams, including downstream consumers.
 4. Inspect named files and the closest good repository examples.
 5. Run agreed pre-implementation tests when present and record the failure reason. On Standard/Full, write no implementation code before the tests commit exists for the criteria it covers.
