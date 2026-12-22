@@ -27,9 +27,10 @@ required_files=(
   .cursor-plugin/plugin.json
   .codex-plugin/plugin.json
   commands/update.md
-  skills/initialize-agent-workflow/SKILL.md
-  skills/execute-task-workflow/SKILL.md
-  skills/review-task/SKILL.md
+  templates/skills/initialize-agent-workflow/SKILL.md
+  templates/skills/execute-task-workflow/SKILL.md
+  templates/skills/review-task/SKILL.md
+  plugin/skills/agent-playbook/SKILL.md
   roles/implementer.md
   roles/reviewer.md
   roles/acceptance-tester.md
@@ -89,7 +90,7 @@ for document in sorted(root.rglob("*.md")):
         if not resolved.exists():
             errors.append(f"{document.relative_to(root)}: missing link target: {target}")
 
-for skill_file in sorted((root / "skills").glob("*/SKILL.md")):
+for skill_file in sorted((root / "templates" / "skills").glob("*/SKILL.md")):
     text = skill_file.read_text(encoding="utf-8")
     frontmatter = re.match(r"\A---\n(.*?)\n---\n", text, re.DOTALL)
     if not frontmatter:
@@ -134,7 +135,7 @@ question_rules = {
     "workflow.md": ["## Questions and checkpoints", "look first", "recommended option first", "list assumptions in the final report", "wait for approval", "new checkpoint", "Decisions table", "before writing tests or implementation code", "stop editing", "run the Standard/Full checkpoint"],
     "templates/specification.md": ["## Assumptions"],
     "templates/local-workflow.md": ["Questions and checkpoints", "new checkpoint", "wait for approval", "look first", "stop editing", "affected units", "before writing tests or implementation code"],
-    "skills/execute-task-workflow/SKILL.md": ["Questions and checkpoints", "docs/agent/workflow.md"],
+    "templates/skills/execute-task-workflow/SKILL.md": ["Questions and checkpoints", "docs/agent/workflow.md"],
     "roles/implementer.md": ["Questions and checkpoints"],
 }
 for rule_file, phrases in question_rules.items():
@@ -149,7 +150,7 @@ discovery_rules = {
     "templates/capability-map.md": ["only when this file's facts change"],
     "templates/integration-map.md": ["only when this file's facts change"],
     "templates/local-workflow.md": ["only when this file's facts change", "always tracks the pinned playbook"],
-    "skills/initialize-agent-workflow/SKILL.md": [".claude/skills/", "byte-identical"],
+    "templates/skills/initialize-agent-workflow/SKILL.md": [".claude/skills/", "byte-identical"],
     "README.md": [".claude/skills/", "@AGENTS.md"],
 }
 discovery_rules["bootstrap.md"] += [".claude/skills/<skill-name>/SKILL.md", "byte-identical", "symlink"]
@@ -181,8 +182,8 @@ context_rules = {
     "templates/handoff.md": ["Start a fresh session"],
     "roles/reviewer.md": ["Context and models"],
     "roles/implementer.md": ["Context and models"],
-    "skills/review-task/SKILL.md": ["Context and models"],
-    "skills/execute-task-workflow/SKILL.md": ["Context and models"],
+    "templates/skills/review-task/SKILL.md": ["Context and models"],
+    "templates/skills/execute-task-workflow/SKILL.md": ["Context and models"],
 }
 local_template = (root / "templates/local-workflow.md").read_text(encoding="utf-8")
 if local_template.find("| Role | Tier | Model |") < local_template.find("<!-- agent-playbook:end -->"):
@@ -196,10 +197,10 @@ for rule_file, phrases in context_rules.items():
 process_rules = {
     "templates/local-workflow.md": ["git clone --depth 1 --branch <revision>", "full 40 characters", "ask the human before recording", "split into phases", "final fresh-context review of the whole branch", "git hash-object --stdin"],
     "workflow.md": ["read-only clone at the pinned revision", "split into phases", "final fresh-context review of the whole branch", "git hash-object --stdin"],
-    "skills/review-task/SKILL.md": ["ask the human before recording", "whole branch", "Acceptance plan hash"],
+    "templates/skills/review-task/SKILL.md": ["ask the human before recording", "whole branch", "Acceptance plan hash"],
     "bootstrap.md": ["full 40-character commit SHA"],
     "roles/reviewer.md": ["ask the human before recording", "Acceptance plan hash"],
-    "skills/execute-task-workflow/SKILL.md": ["Acceptance plan commit", "acceptance tester", "squash commit message"],
+    "templates/skills/execute-task-workflow/SKILL.md": ["Acceptance plan commit", "acceptance tester", "squash commit message"],
     "audit.md": ["Acceptance plan hash"],
     "roles/acceptance-tester.md": ["Acceptance plan hash"],
     "templates/task.md": ["Acceptance plan hash:"],
@@ -209,15 +210,15 @@ process_rules = {
 check_rules = {
     "templates/local-workflow.md": ["targeted checks", "must pass once on the exact commit", "outside the repository directory", "does not grant permission to commit", "in the completion report", "without the `Acceptance plan hash` line"],
     "workflow.md": ["targeted checks", "must pass once on the exact commit", "outside the repository directory", "does not grant permission to commit", "in the completion report", "without the `Acceptance plan hash` line"],
-    "skills/execute-task-workflow/SKILL.md": ["targeted checks", "does not grant permission to commit", "completion report"],
+    "templates/skills/execute-task-workflow/SKILL.md": ["targeted checks", "does not grant permission to commit", "completion report"],
     "roles/implementer.md": ["targeted checks"],
     "roles/reviewer.md": ["outside the repository directory"],
 }
 chat_rules = {
     "templates/local-workflow.md": ["in full in the chat", "propose its title", "check the hosting tool", "Full checks line", "pre-push hook", "state the route", "before the tests commit exists", "re-run the affected Plan steps", "Commits added after review", "counts as a fresh session", "checkpoint summary comes before"],
     "workflow.md": ["in full in the chat", "propose its title", "check the hosting tool", "Full checks line", "pre-push hook", "state the route", "before the tests commit exists", "re-run the affected Plan steps", "Commits added after review", "counts as a fresh session", "checkpoint summary comes before"],
-    "skills/execute-task-workflow/SKILL.md": ["in full in the chat", "state the route", "Full checks line", "architecture.md", "playbook clone once"],
-    "skills/review-task/SKILL.md": ["Full checks line", "commits added after review"],
+    "templates/skills/execute-task-workflow/SKILL.md": ["in full in the chat", "state the route", "Full checks line", "architecture.md", "playbook clone once"],
+    "templates/skills/review-task/SKILL.md": ["Full checks line", "commits added after review"],
     "roles/reviewer.md": ["Full checks line"],
     "roles/implementer.md": ["Full checks line", "before the tests commit exists"],
     "roles/acceptance-tester.md": ["re-run the affected Plan steps"],
@@ -227,8 +228,8 @@ chat_rules = {
 merge_rules = {
     "templates/local-workflow.md": ["merge_request.create", "gh pr create", "cannot see a squash merge", "repeat the squash commit message in full", "Phase reviews", "the hook does not run", "start a service, container", "finishes before review starts", "approval question goes in a later", "An unanswered question", "light variant", "not in the task folder"],
     "workflow.md": ["merge_request.create", "gh pr create", "cannot see a squash merge", "repeat the squash commit message in full", "Phase reviews", "the hook does not run", "start a service, container", "finishes before review starts", "approval question goes in a later", "An unanswered question", "light variant", "not in the task folder", "apply to the final run"],
-    "skills/execute-task-workflow/SKILL.md": ["merge_request.create", "light variant", "finishes before review starts", "start a service, container"],
-    "skills/review-task/SKILL.md": ["Phase reviews"],
+    "templates/skills/execute-task-workflow/SKILL.md": ["merge_request.create", "light variant", "finishes before review starts", "start a service, container"],
+    "templates/skills/review-task/SKILL.md": ["Phase reviews"],
     "roles/reviewer.md": ["Phase reviews"],
     "templates/capability-map.md": ["apply to the final run"],
     "bootstrap.md": ["ignores the task artifacts path"],
@@ -237,15 +238,15 @@ merge_rules = {
 v07_rules = {
     "templates/task.md": ["Approved:"],
     "roles/implementer.md": ["Approved:", "refuse"],
-    "skills/execute-task-workflow/SKILL.md": ["### What I did", "### Run next", "Reviewed at", "check-task.sh"],
+    "templates/skills/execute-task-workflow/SKILL.md": ["### What I did", "### Run next", "Reviewed at", "check-task.sh"],
     "workflow.md": ["Approved:", "check-task.sh", "git commit -- <paths>", "stop and wait"],
-    "templates/local-workflow.md": ["Approved:", "check-task.sh", "git commit -- <paths>", "stop and wait", "## Languages", "Conversation language"],
+    "templates/local-workflow.md": ["### What I did", "### Run next", "Approved:", "check-task.sh", "git commit -- <paths>", "stop and wait", "## Languages", "Conversation language"],
     "bootstrap.md": ["Conversation language", ".cursor-plugin/plugin.json"],
     "README.md": ["~/.cursor/plugins/local/agent-playbook"],
 }
 # Keep rule files from growing and repeating themselves.
 word_budgets = {"workflow.md": 5700, "templates/local-workflow.md": 3650, "bootstrap.md": 2850, "onboarding.md": 1240, "audit.md": 1280, "integrations.md": 1680, "greenfield.md": 800}
-word_budgets.update({str(p.relative_to(root)): 1350 for p in root.glob("skills/*/SKILL.md")})
+word_budgets.update({str(p.relative_to(root)): 1350 for p in root.glob("templates/skills/*/SKILL.md")})
 word_budgets.update({str(p.relative_to(root)): 930 for p in root.glob("roles/*.md")})
 for rule_file, budget in word_budgets.items():
     words = len((root / rule_file).read_text(encoding="utf-8").split())
@@ -260,14 +261,14 @@ for rule_file, budget in word_budgets.items():
         if key in seen:
             errors.append(f"{rule_file}: sentence repeated in the same file: {sentence.strip()[:80]}")
         seen.add(key)
-for skill_file in root.glob("skills/*/SKILL.md"):
+for skill_file in root.glob("templates/skills/*/SKILL.md"):
     if not re.fullmatch(r"[a-z0-9-]+", skill_file.parent.name):
         errors.append(f"{skill_file.relative_to(root)}: skill directory names use lowercase letters, digits, and hyphens")
-for described in list(root.glob("skills/*/SKILL.md")) + list(root.glob("commands/*.md")):
+for described in list(root.glob("templates/skills/*/SKILL.md")) + list(root.glob("commands/*.md")):
     match = re.search(r"^description:\s*(.+)$", described.read_text(encoding="utf-8"), re.MULTILINE)
     if not match or len(match.group(1)) > 1000:
         errors.append(f"{described.relative_to(root)}: description missing or over 1000 characters")
-for rule_file in ["templates/local-workflow.md", "bootstrap.md"] + [str(p.relative_to(root)) for p in root.glob("skills/*/SKILL.md")] + [str(p.relative_to(root)) for p in root.glob("roles/*.md")]:
+for rule_file in ["templates/local-workflow.md", "bootstrap.md"] + [str(p.relative_to(root)) for p in root.glob("templates/skills/*/SKILL.md")] + [str(p.relative_to(root)) for p in root.glob("roles/*.md")]:
     if "| Signal | Direct | Fast | Standard | Full |" in (root / rule_file).read_text(encoding="utf-8"):
         errors.append(f"{rule_file}: the route size table lives only in workflow.md")
 
@@ -311,7 +312,7 @@ integrity_rules = {
     "templates/local-workflow.md": ["Tests commit", "check-tests-diff.sh", "--repo <target>", "minimal stubs", "new tests-only commit", "heuristic", "git hook rejects the tests commit", "never skip or weaken tests, or bypass hooks, to get past it"],
     "audit.md": ["**Git hooks against tests-first:**", "Local additions"],
     "roles/reviewer.md": ["--repo <target>", "weakened in place", "check-tests-diff.sh"],
-    "skills/review-task/SKILL.md": ["--repo <target>", "check-tests-diff.sh"],
+    "templates/skills/review-task/SKILL.md": ["--repo <target>", "check-tests-diff.sh"],
     "templates/task.md": ["Tests commit:"],
     "templates/review-report.md": ["## Test integrity"],
     "roles/implementer.md": ["Tests commit"],
@@ -399,7 +400,7 @@ cursor_rules = {
     "integrations.md": [".cursor/mcp.json", "${env:NAME}"],
     "README.md": ["Name only the agents you use"],
     "docs/flow.html": ["Cursor"],
-    "skills/initialize-agent-workflow/SKILL.md": ["Cursor"],
+    "templates/skills/initialize-agent-workflow/SKILL.md": ["Cursor"],
 }
 if "(keep only" in (root / "README.md").read_text(encoding="utf-8"):
     errors.append("README.md: agent-list note must sit outside the quick-start prompt")
@@ -460,7 +461,7 @@ review_fix_rules = {
     "roles/acceptance-tester.md#safety": ["which backend", "real people", "the project's own dependencies", "integrations.md", "personal data"],
     "roles/reviewer.md#fail": ["`fail` is blocking", "When the repository has a test runner, verify", "latest acceptance plan commit"],
     "roles/implementer.md": ["Plan section"],
-    "skills/review-task/SKILL.md": ["acceptance.md"],
+    "templates/skills/review-task/SKILL.md": ["acceptance.md"],
     "templates/agents-entry.md#precedence": ["unless the human asks otherwise in the session"],
     "templates/pr-body.md#na": ["n/a — no test runner"],
     "templates/review-report.md": ["n/a — no test runner"],
@@ -479,7 +480,7 @@ safety_rules = {
     "templates/local-workflow.md#deploy": ["## Safety on every route", "branch that deploys", "never ask for passwords"],
     "templates/project-map.md#deploy": ["Branches that deploy on push or merge", "Other deploy triggers", "Test account credentials"],
     "bootstrap.md#deploy": ["branches that deploy"],
-    "skills/execute-task-workflow/SKILL.md#deploy": ["Safety on every route", "general \"do it\""],
+    "templates/skills/execute-task-workflow/SKILL.md#deploy": ["Safety on every route", "general \"do it\""],
     "roles/acceptance-tester.md#secrets": ["Never ask for passwords"],
     "workflow.md#secrets": ["Never ask for passwords"],
 }
@@ -564,6 +565,10 @@ PY
 bash "$repository_root/tests/check-tests-diff/run.sh"
 bash "$repository_root/tests/check-task/run.sh"
 python3 "$repository_root/scripts/sync-stop-rules.py" --check
+if [[ -e "$repository_root/skills" ]]; then
+  echo "A root skills/ directory would make the plugin ship the workflow skills next to each repository's own copies; keep skill templates in templates/skills/ and plugin entry skills in plugin/skills/" >&2
+  exit 1
+fi
 bash -n "$repository_root/evals/run.sh"
 for scenario in "$repository_root"/evals/scenarios/*/; do
   for required in prompt.txt rubric.md; do

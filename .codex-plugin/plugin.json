@@ -16,5 +16,5 @@
     "code-review",
     "onboarding"
   ],
-  "skills": "./skills/"
+  "skills": "./plugin/skills/"
 }

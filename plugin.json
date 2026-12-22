@@ -16,5 +16,6 @@
     "tests-first",
     "code-review",
     "onboarding"
-  ]
+  ],
+  "skills": "./plugin/skills/"
 }

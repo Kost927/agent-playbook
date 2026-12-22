@@ -20,8 +20,6 @@ Initialize the current target repository from the Agent Playbook without changin
 
 Use the playbook source and revision supplied by the user. If the target repository already records a source and revision in `docs/agent/workflow.md`, use those for update mode. Otherwise ask for the source only when it cannot be discovered from the invocation context.
 
-When this skill was loaded from an installed agent-playbook plugin (the directory two levels above this `SKILL.md` holds `bootstrap.md` and `.claude-plugin/plugin.json`, `.cursor-plugin/plugin.json`, or `plugin.json`), that directory is the playbook: use the source `https://github.com/Kost927/agent-playbook` and the revision `v<version>` from that manifest, and do not clone.
-
 Read the source playbook's `bootstrap.md` in full and follow it as the authoritative procedure. Read `integrations.md` only when external workflow tooling is detected or requested. Read `greenfield.md` when the repository is greenfield.
 
 ## Required outcomes
@@ -30,7 +28,7 @@ Read the source playbook's `bootstrap.md` in full and follow it as the authorita
 - Create or safely reconcile `AGENTS.md`, `CLAUDE.md`, `docs/agent/workflow.md`, `docs/agent/project-map.md`, and `docs/agent/capability-map.md` as directed by `bootstrap.md`.
 - Create `docs/agent/integrations.md` only when an integration is active or approved.
 - In a greenfield repository, interview the human, then create `docs/agent/product-brief.md`, the stack ADR (default `docs/adr/0001-stack.md`), maps with `planned` entries, and a scaffolding task card as directed by `greenfield.md`.
-- Install project-local execution skills for the coding agents already configured in this repository, using the source templates under the playbook's `skills/` directory.
+- Install project-local execution skills for the coding agents already configured in this repository, using the source templates under the playbook's `templates/skills/` directory.
 - Preserve manual content and more specific repository rules.
 - Record the playbook source and pinned revision.
 - Validate paths, commands, links, generated skill metadata, and a no-write second pass.

@@ -39,7 +39,7 @@ errors = []
 START, END = "<!-- agent-playbook:start -->", "<!-- agent-playbook:end -->"
 PLACEHOLDER = re.compile(r"`<[^`>]+>`")
 SKIPPED_DIRS = {".git", "node_modules", "vendor", "third_party", ".venv", "venv", "dist", "build", "__pycache__", ".tox"}
-SKILL_NAMES = sorted(p.parent.name for p in (playbook / "skills").glob("*/SKILL.md"))
+SKILL_NAMES = sorted(p.parent.name for p in (playbook / "templates" / "skills").glob("*/SKILL.md"))
 
 KNOWN_AGENTS = {"claude", "codex", "cursor"}
 if agents_arg:

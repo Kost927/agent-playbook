@@ -15,7 +15,7 @@ PATTERN = re.compile(re.escape(START) + r".*?" + re.escape(END) + r"\n", re.DOTA
 
 
 def targets():
-    return sorted(ROOT.glob("skills/*/SKILL.md")) + sorted(ROOT.glob("roles/*.md"))
+    return sorted(ROOT.glob("templates/skills/*/SKILL.md")) + sorted(ROOT.glob("roles/*.md"))
 
 
 def stamped(text):

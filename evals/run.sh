@@ -66,10 +66,16 @@ for raw in open(source, encoding="utf-8", errors="replace"):
     if kind == "result":
         final = event.get("result") or ""
         continue
-    content = (event.get("message") or {}).get("content")
+    message = event.get("message")
+    content = message.get("content") if isinstance(message, dict) else None
+    if isinstance(content, str) and kind == "assistant":
+        lines.append("AGENT: " + content.strip())
+        continue
     if not isinstance(content, list):
         continue
     for part in content:
+        if not isinstance(part, dict):
+            continue
         if kind == "assistant" and part.get("type") == "text":
             lines.append("AGENT: " + part["text"].strip())
         elif kind == "assistant" and part.get("type") == "tool_use":
